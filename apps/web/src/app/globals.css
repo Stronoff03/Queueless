@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "@queueless/design-tokens/theme.css";
+
+@layer base {
+  html {
+    font-family: var(--font-body), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--ql-bg-canvas);
+    color: var(--ql-text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display), "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono), "JetBrains Mono", var(--font-body), "IBM Plex Sans", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ql-surface {
+  background-color: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border-subtle);
+}
+
+/* Tactile physical primary button — inspired by Braun hardware & Emil Kowalski craft */
+.ql-btn-primary {
+  background-color: var(--ql-accent-primary);
+  color: var(--ql-on-accent);
+  border: 1px solid color-mix(in srgb, var(--ql-accent-primary) 85%, #000000);
+  border-radius: var(--ql-radius-md);
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 1px 2px rgba(16, 24, 40, 0.08);
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 140ms ease;
+  cursor: pointer;
+}
+
+.ql-btn-primary:hover:not(:disabled) {
+  background-color: var(--ql-accent-hover);
+}
+
+.ql-btn-primary:active:not(:disabled) {
+  transform: scale(0.978) translateY(0.5px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.ql-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Tactile hairline secondary button */
+.ql-btn-secondary {
+  background-color: var(--ql-bg-surface);
+  color: var(--ql-text-primary);
+  border: 1px solid var(--ql-border-strong);
+  border-radius: var(--ql-radius-md);
+  font-weight: 500;
+  box-shadow:
+    inset 0 -1px 0 rgba(16, 24, 40, 0.04),
+    0 1px 1px rgba(16, 24, 40, 0.03);
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 140ms ease,
+              transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+}
+
+.ql-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ql-bg-subtle);
+  border-color: var(--ql-text-muted);
+}
+
+.ql-btn-secondary:active:not(:disabled) {
+  transform: scale(0.978) translateY(0.5px);
+}
+
+.ql-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ql-input {
+  background-color: var(--ql-bg-surface);
+  color: var(--ql-text-primary);
+  border: 1px solid var(--ql-border-strong);
+  border-radius: var(--ql-radius-sm);
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ql-input:focus {
+  border-color: var(--ql-accent-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ql-accent-primary) 18%, transparent);
+}
+
+/* Tactile directory row with architectural left-bar reveal on hover */
+.ql-directory-row {
+  position: relative;
+  transition: background-color 140ms ease;
+}
+
+.ql-directory-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--ql-accent-primary);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ql-directory-row:hover {
+  background-color: color-mix(in srgb, var(--ql-bg-subtle) 65%, transparent);
+}
+
+.ql-directory-row:hover::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* Respect user reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .ql-btn-primary:active,
+  .ql-btn-secondary:active {
+    transform: none;
+  }
+  .ql-directory-row::before {
+    transition: none;
+  }
+}

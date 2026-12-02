@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "QueueLess",
+    "slug": "queueless",
+    "version": "2.0.0",
+    "scheme": "queueless",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.queueless.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "İşletme QR kodlarını tarayıp sıraya katılmak için kamera erişimi gerekir.",
+        "NSLocationWhenInUseUsageDescription": "Yakındaki işletmeleri listelemek ve işletmeye varışınızı doğrulamak için konum erişimi gerekir."
+      }
+    },
+    "android": {
+      "package": "app.queueless.mobile",
+      "permissions": ["CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "İşletme QR kodlarını taramak için kamera erişimine izin verin."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakındaki işletmeleri görmek ve varış doğrulamak için konum izni verin."
+        }
+      ]
+    ]
+  }
+}

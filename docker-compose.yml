@@ -1,35 +1,37 @@
-version: '3.8'
-
 services:
-  db:
-    image: mysql:8.0
-    restart: always
+  postgres:
+    image: postgres:16-alpine
+    container_name: queueless-postgres
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: queueless
-      MYSQL_USER: root
-      MYSQL_PASSWORD: root
+      POSTGRES_USER: queueless
+      POSTGRES_PASSWORD: queueless_dev_pass
+      POSTGRES_DB: queueless
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - db_data:/var/lib/mysql
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queueless -d queueless"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+  redis:
+    image: redis:7-alpine
+    container_name: queueless-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
     ports:
-      - "3000:3000"
-    environment:
-      - DB_HOST=db
-      - DB_PORT=3306
-      - DB_USER=root
-      - DB_PASSWORD=root
-      - DB_NAME=queueless
-      - JWT_SECRET=supersecretjwtkeyforlocaldev
-      - JWT_EXPIRES_IN=7d
-    depends_on:
-      - db
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
-  db_data:
+  pg_data:
+  redis_data:

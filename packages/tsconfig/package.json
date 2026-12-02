@@ -1,0 +1,6 @@
+{
+  "name": "@queueless/tsconfig",
+  "version": "2.0.0",
+  "private": true,
+  "files": ["base.json", "node.json", "nextjs.json", "react-native.json"]
+}

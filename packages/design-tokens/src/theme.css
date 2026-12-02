@@ -1,0 +1,65 @@
+:root,
+[data-theme='light'] {
+  --ql-bg-canvas: #f7f8fa;
+  --ql-bg-surface: #ffffff;
+  --ql-bg-subtle: #f2f4f7;
+  --ql-border-subtle: #e4e7ec;
+  --ql-border-strong: #d0d5dd;
+  --ql-text-primary: #101828;
+  --ql-text-secondary: #475467;
+  --ql-text-muted: #667085;
+  --ql-accent-primary: #0f766e;
+  --ql-accent-hover: #115e59;
+  --ql-accent-soft: #f0fdfa;
+  --ql-on-accent: #ffffff;
+
+  --ql-status-waiting-fg: #b45309;
+  --ql-status-waiting-bg: #fef3c7;
+  --ql-status-called-fg: #0f766e;
+  --ql-status-called-bg: #ccfbf1;
+  --ql-status-serving-fg: #0369a1;
+  --ql-status-serving-bg: #e0f2fe;
+  --ql-status-completed-fg: #047857;
+  --ql-status-completed-bg: #d1fae5;
+  --ql-status-vip-fg: #4338ca;
+  --ql-status-vip-bg: #e0e7ff;
+  --ql-status-paused-fg: #c2410c;
+  --ql-status-paused-bg: #ffedd5;
+  --ql-status-cancelled-fg: #b91c1c;
+  --ql-status-cancelled-bg: #fee2e2;
+
+  --ql-radius-sm: 6px;
+  --ql-radius-md: 8px;
+  --ql-radius-lg: 12px;
+  --ql-radius-xl: 16px;
+}
+
+[data-theme='dark'] {
+  --ql-bg-canvas: #0e1116;
+  --ql-bg-surface: #161b22;
+  --ql-bg-subtle: #1d232d;
+  --ql-border-subtle: #262c36;
+  --ql-border-strong: #343d4b;
+  --ql-text-primary: #f3f4f6;
+  --ql-text-secondary: #b5bdc9;
+  --ql-text-muted: #8b95a5;
+  --ql-accent-primary: #14b8a6;
+  --ql-accent-hover: #0d9488;
+  --ql-accent-soft: #0d2927;
+  --ql-on-accent: #071716;
+
+  --ql-status-waiting-fg: #fbbf24;
+  --ql-status-waiting-bg: #2e2208;
+  --ql-status-called-fg: #2dd4bf;
+  --ql-status-called-bg: #0c2b29;
+  --ql-status-serving-fg: #38bdf8;
+  --ql-status-serving-bg: #0c2436;
+  --ql-status-completed-fg: #34d399;
+  --ql-status-completed-bg: #092a1e;
+  --ql-status-vip-fg: #a5b4fc;
+  --ql-status-vip-bg: #1e1b4b;
+  --ql-status-paused-fg: #fb923c;
+  --ql-status-paused-bg: #331907;
+  --ql-status-cancelled-fg: #f87171;
+  --ql-status-cancelled-bg: #331010;
+}

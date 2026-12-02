@@ -1,51 +1,35 @@
-name: Queueless CI/CD Test
+name: QueueLess v2 CI
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [main, "v2/rebuild"]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [main, "v2/rebuild"]
 
 jobs:
-  backend-integrity-check:
-    name: Backend Integrity & Logic Tests
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Initialize Node.js Environment
-        uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v4
         with:
-          node-version: '20'
-
-      - name: Resolve Backend Dependencies
-        working-directory: ./backend
-        run: npm install
-
-      - name: Execute Core Logic Unit Tests (Jest)
-        working-directory: ./backend
-        run: npx jest tests/ --coverage --forceExit
-
-  frontend-quality-verification:
-    name: Frontend Quality & UI/UX Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Initialize Flutter Environment
-        uses: subosito/flutter-action@v2
+          version: 10.34.9
+      - uses: actions/setup-node@v4
         with:
-          channel: 'stable'
-          cache: true
+          node-version: 22
+          cache: pnpm
 
-      - name: Resolve Frontend Packages
-        working-directory: ./queueless
-        run: flutter pub get
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Static Analysis & Linting (Flutter Analyzer)
-        working-directory: ./queueless
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Generate Prisma Client
+        run: pnpm db:generate
 
-      - name: Execute Widget & Model Tests
-        working-directory: ./queueless
-        run: flutter test test/models_test.dart test/widget_test.dart
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Run automated tests
+        run: pnpm test
+
+      - name: Build API and Web
+        run: pnpm --filter @queueless/api build && pnpm --filter @queueless/web build
