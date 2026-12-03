@@ -417,35 +417,44 @@ export function InkBleedText({
 }
 
 /**
- * Words that come into focus one after another: each starts blurred, transparent and a
- * touch low, then settles sharp. Screen readers get the sentence once via aria-label.
+ * Words that rise out of the ground one after another: each word sits in its own clipping
+ * box and starts fully below that box's floor, so it is invisible until it slides up into
+ * place. The extra bottom padding (cancelled by a negative margin) keeps descenders such as
+ * "p" and "k" from being cut off. Screen readers get the sentence once via aria-label.
  */
-export function FocusInWords({
+export function RiseInWords({
   words,
   as: Tag = 'h1',
   className = '',
   delay = 0.1,
+  stagger = 0.08,
 }: {
   words: { text: string; style?: React.CSSProperties }[];
   as?: 'h1' | 'h2' | 'p';
   className?: string;
   delay?: number;
+  stagger?: number;
 }) {
   const sentence = words.map((w) => w.text).join(' ');
   return (
     <Tag className={className} aria-label={sentence}>
       {words.map((word, index) => (
         <React.Fragment key={`${word.text}-${index}`}>
-          <motion.span
+          <span
             aria-hidden
-            className="inline-block"
-            style={word.style}
-            initial={{ opacity: 0, filter: 'blur(14px)', y: '0.2em' }}
-            animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: delay + index * 0.09 }}
+            className="inline-block overflow-hidden align-bottom"
+            style={{ paddingBottom: '0.14em', marginBottom: '-0.14em' }}
           >
-            {word.text}
-          </motion.span>
+            <motion.span
+              className="inline-block"
+              style={word.style}
+              initial={{ y: '115%' }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1], delay: delay + index * stagger }}
+            >
+              {word.text}
+            </motion.span>
+          </span>
           {index < words.length - 1 && ' '}
         </React.Fragment>
       ))}
