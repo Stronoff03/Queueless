@@ -27,7 +27,7 @@ import {
 import { TopNav } from '@/components/shell';
 import {
   AnimatedTabs,
-  FocusInWords,
+  RiseInWords,
   InkBleedText,
   LivePulseDot,
   MICRO_TAB_SPRING,
@@ -199,7 +199,7 @@ export default function HomePage() {
       >
         <div className="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
           <div className="mx-auto max-w-3xl text-center">
-            <FocusInWords
+            <RiseInWords
               className="font-display text-3xl font-extrabold leading-[1.08] sm:text-5xl"
               words={[
                 { text: 'Sırada' },
