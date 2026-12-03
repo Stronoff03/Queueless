@@ -2,20 +2,27 @@
 @import "@queueless/design-tokens/theme.css";
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--ql-border-subtle);
+  }
+
   html {
-    font-family: var(--font-body), "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body), "Inter", system-ui, -apple-system, sans-serif;
     background-color: var(--ql-bg-canvas);
     color: var(--ql-text-primary);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display), "Hanken Grotesk", system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.025em;
+    font-family: var(--font-display), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.028em;
   }
 
   .font-mono-tabular {
-    font-family: var(--font-mono), "JetBrains Mono", var(--font-body), "IBM Plex Sans", ui-monospace, monospace;
+    font-family: var(--font-mono), "JetBrains Mono", var(--font-body), "Inter", ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -23,32 +30,31 @@
 .ql-surface {
   background-color: var(--ql-bg-surface);
   border: 1px solid var(--ql-border-subtle);
+  box-shadow: var(--ql-shadow-xs);
 }
 
-/* Tactile physical primary button — inspired by Braun hardware & Emil Kowalski craft */
+/* Primary Warm Coral-Vermilion Pill CTA */
 .ql-btn-primary {
   background-color: var(--ql-accent-primary);
   color: var(--ql-on-accent);
-  border: 1px solid color-mix(in srgb, var(--ql-accent-primary) 85%, #000000);
-  border-radius: var(--ql-radius-md);
-  font-weight: 500;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 1px 2px rgba(16, 24, 40, 0.08);
-  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              box-shadow 140ms ease;
+  border: 1px solid transparent;
+  border-radius: var(--ql-radius-full);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(255, 77, 46, 0.22);
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
 .ql-btn-primary:hover:not(:disabled) {
   background-color: var(--ql-accent-hover);
+  box-shadow: 0 4px 14px rgba(255, 77, 46, 0.28);
 }
 
 .ql-btn-primary:active:not(:disabled) {
-  transform: scale(0.978) translateY(0.5px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+  transform: scale(0.985);
 }
 
 .ql-btn-primary:disabled {
@@ -56,29 +62,54 @@
   cursor: not-allowed;
 }
 
-/* Tactile hairline secondary button */
+/* High-contrast Deep Espresso Pill CTA (Fresha / Wolt style) */
+.ql-btn-ink {
+  background-color: var(--ql-ink-action);
+  color: var(--ql-bg-surface);
+  border: 1px solid transparent;
+  border-radius: var(--ql-radius-full);
+  font-weight: 600;
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.ql-btn-ink:hover:not(:disabled) {
+  background-color: var(--ql-ink-action-hover);
+}
+
+.ql-btn-ink:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ql-btn-ink:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Clean Warm Hairline Secondary Pill */
 .ql-btn-secondary {
   background-color: var(--ql-bg-surface);
   color: var(--ql-text-primary);
-  border: 1px solid var(--ql-border-strong);
-  border-radius: var(--ql-radius-md);
+  border: 1px solid var(--ql-border-subtle);
+  border-radius: var(--ql-radius-full);
   font-weight: 500;
-  box-shadow:
-    inset 0 -1px 0 rgba(16, 24, 40, 0.04),
-    0 1px 1px rgba(16, 24, 40, 0.03);
-  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              border-color 140ms ease,
-              transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: var(--ql-shadow-xs);
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
 .ql-btn-secondary:hover:not(:disabled) {
   background-color: var(--ql-bg-subtle);
-  border-color: var(--ql-text-muted);
+  border-color: var(--ql-border-strong);
 }
 
 .ql-btn-secondary:active:not(:disabled) {
-  transform: scale(0.978) translateY(0.5px);
+  transform: scale(0.985);
 }
 
 .ql-btn-secondary:disabled {
@@ -86,56 +117,334 @@
   cursor: not-allowed;
 }
 
+/* Soft Coral Accent Pill */
+.ql-btn-soft {
+  background-color: var(--ql-accent-soft);
+  color: var(--ql-accent-primary);
+  border: 1px solid transparent;
+  border-radius: var(--ql-radius-full);
+  font-weight: 600;
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.ql-btn-soft:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--ql-accent-primary) 16%, transparent);
+}
+
+.ql-btn-soft:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Subtle 2px arrow glide inside buttons on hover */
+.ql-arrow-glide {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .ql-arrow-glide,
+.ql-btn-primary:hover .ql-arrow-glide,
+.ql-btn-ink:hover .ql-arrow-glide,
+.ql-btn-secondary:hover .ql-arrow-glide {
+  transform: translateX(2px);
+}
+
+/* Warm Input Field */
 .ql-input {
   background-color: var(--ql-bg-surface);
   color: var(--ql-text-primary);
-  border: 1px solid var(--ql-border-strong);
-  border-radius: var(--ql-radius-sm);
+  border: 1px solid var(--ql-border-subtle);
+  border-radius: var(--ql-radius-md);
   outline: none;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.ql-input::placeholder {
+  color: var(--ql-text-muted);
+  opacity: 1;
 }
 
 .ql-input:focus {
   border-color: var(--ql-accent-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ql-accent-primary) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ql-accent-primary) 14%, transparent);
 }
 
-/* Tactile directory row with architectural left-bar reveal on hover */
-.ql-directory-row {
+/* Venue card shaped like a queue ticket: info on top, perforated stub with the live wait below */
+.ql-venue-card {
   position: relative;
-  transition: background-color 140ms ease;
 }
 
-.ql-directory-row::before {
-  content: "";
+/* The ticket is two pieces that share one outline, so the stub can tear away on its own */
+.ql-venue-card-main,
+.ql-venue-card-stub {
+  background-color: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border-subtle);
+  transition: border-color 160ms ease;
+}
+
+.ql-venue-card-main {
+  border-bottom: none;
+  border-radius: var(--ql-radius-md) var(--ql-radius-md) 0 0;
+}
+
+.ql-venue-card-stub {
+  border-top: none;
+  border-radius: 0 0 var(--ql-radius-md) var(--ql-radius-md);
+}
+
+.ql-venue-card:hover .ql-venue-card-main,
+.ql-venue-card:hover .ql-venue-card-stub {
+  border-color: var(--ql-border-strong);
+}
+
+.ql-venue-photo-frame {
+  overflow: hidden;
+  border-radius: calc(var(--ql-radius-md) - 1px) calc(var(--ql-radius-md) - 1px) 0 0;
+  background-color: var(--ql-bg-subtle);
+}
+
+/* Inside the ticket, buttons are squared off a little instead of full pills, with no glow */
+.ql-venue-card .ql-btn-primary,
+.ql-venue-card .ql-btn-secondary {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.ql-venue-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--ql-border-subtle);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ql-text-secondary);
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.ql-venue-tag:hover {
+  border-color: var(--ql-accent-primary);
+  color: var(--ql-accent-primary);
+}
+
+/* Tear-off perforation: a row of small punched holes that show the page through the ticket */
+.ql-perf-line {
+  height: 7px;
+  background-image: radial-gradient(
+    circle at center,
+    var(--ql-bg-canvas) 0 2.3px,
+    var(--ql-border-strong) 2.6px 3px,
+    transparent 3.3px
+  );
+  background-size: 11px 7px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+/*
+ * Venue card tear line. The perforation sits exactly on the seam between the two pieces:
+ * the holes and the side notches are centred on the seam, so the top piece keeps their
+ * upper halves and the stub carries the lower halves away when it tears off.
+ */
+.ql-venue-card {
+  --ql-ticket-edge: var(--ql-border-subtle);
+}
+
+.ql-venue-card:hover {
+  --ql-ticket-edge: var(--ql-border-strong);
+}
+
+.ql-venue-card-main,
+.ql-venue-card-stub {
+  position: relative;
+}
+
+/* Hole row: one half on each side of the seam */
+.ql-venue-card-main::after,
+.ql-venue-card-stub::before {
+  content: '';
   position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background-color: var(--ql-accent-primary);
-  opacity: 0;
-  transform: scaleY(0.4);
-  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  left: 16px;
+  right: 16px;
+  height: 3.5px;
+  background-image: radial-gradient(
+    circle at center,
+    var(--ql-bg-canvas) 0 2.3px,
+    var(--ql-ticket-edge) 2.6px 3px,
+    transparent 3.3px
+  );
+  background-size: 11px 7px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+.ql-venue-card-main::after {
+  bottom: 0;
+  background-position: center top;
+}
+
+.ql-venue-card-stub::before {
+  top: 0;
+  background-position: center bottom;
+}
+
+/* Side notches: a quarter circle on each corner that meets the seam */
+.ql-venue-card-main::before,
+.ql-venue-card-stub::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 10px;
+  background-repeat: no-repeat;
+  background-size: 10px 10px;
+  pointer-events: none;
+}
+
+.ql-venue-card-main::before {
+  bottom: 0;
+  background-image:
+    radial-gradient(circle at 0 100%, var(--ql-bg-canvas) 0 8.5px, var(--ql-ticket-edge) 8.6px 9.5px, transparent 9.8px),
+    radial-gradient(circle at 100% 100%, var(--ql-bg-canvas) 0 8.5px, var(--ql-ticket-edge) 8.6px 9.5px, transparent 9.8px);
+  background-position: left bottom, right bottom;
+}
+
+.ql-venue-card-stub::after {
+  top: 0;
+  background-image:
+    radial-gradient(circle at 0 0, var(--ql-bg-canvas) 0 8.5px, var(--ql-ticket-edge) 8.6px 9.5px, transparent 9.8px),
+    radial-gradient(circle at 100% 0, var(--ql-bg-canvas) 0 8.5px, var(--ql-ticket-edge) 8.6px 9.5px, transparent 9.8px);
+  background-position: left top, right top;
+}
+
+/* Merchant row subtle warm highlight */
+.ql-directory-row {
+  transition: background-color 140ms ease;
 }
 
 .ql-directory-row:hover {
   background-color: color-mix(in srgb, var(--ql-bg-subtle) 65%, transparent);
 }
 
-.ql-directory-row:hover::before {
-  opacity: 1;
-  transform: scaleY(1);
+/* Hide scrollbars cleanly for horizontal category rails */
+.ql-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-/* Respect user reduced motion preference */
+.ql-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Themed dropdown (SoftSelect) */
+.ql-select-trigger {
+  background-color: var(--ql-bg-surface);
+  color: var(--ql-text-primary);
+  border: 1px solid var(--ql-border-subtle);
+  border-radius: var(--ql-radius-sm);
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ql-select-trigger:hover {
+  border-color: var(--ql-border-strong);
+}
+
+.ql-select-trigger:focus-visible,
+.ql-select-trigger[data-open] {
+  border-color: var(--ql-accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ql-accent-primary) 14%, transparent);
+}
+
+.ql-select-list {
+  isolation: isolate;
+  background-color: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--ql-shadow-float);
+}
+
+/* Ink-bled serif heading (merchant strip) */
+.ql-ink-heading {
+  font-family: var(--font-serif), 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  max-width: 22ch;
+}
+
+.ql-ink-body {
+  font-family: var(--font-serif), 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+/* Brand mark: a light band sweeps across the ticket and it picks up a soft coral glow on hover */
+.ql-logo svg {
+  transition: filter 260ms ease;
+}
+
+.ql-logo-shine {
+  transform-box: view-box;
+  translate: 0 0;
+  transition: translate 0ms;
+}
+
+.ql-logo:hover svg,
+.group:hover .ql-logo svg {
+  filter: drop-shadow(0 2px 10px rgba(255, 77, 46, 0.45));
+}
+
+.ql-logo:hover .ql-logo-shine,
+.group:hover .ql-logo-shine {
+  translate: 380px 0;
+  transition: translate 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Wordmark: "Less" is the coral half and shimmers on hover */
+.ql-wordmark-less {
+  color: var(--ql-accent-primary);
+  background-image: linear-gradient(
+    100deg,
+    var(--ql-accent-primary) 0%,
+    var(--ql-accent-primary) 38%,
+    #ffc2ad 50%,
+    var(--ql-accent-primary) 62%,
+    var(--ql-accent-primary) 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: text-shadow 260ms ease;
+}
+
+.group:hover .ql-wordmark-less {
+  background-position: 0 0;
+  text-shadow: 0 0 14px rgba(255, 77, 46, 0.35);
+  transition:
+    background-position 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 260ms ease;
+}
+
+/* Theme switch: the new theme is revealed by a growing circle (animated from theme-provider) */
+.ql-theme-transition::view-transition-old(root),
+.ql-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.ql-theme-transition::view-transition-new(root) {
+  z-index: 2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ql-btn-primary:active,
-  .ql-btn-secondary:active {
-    transform: none;
-  }
-  .ql-directory-row::before {
-    transition: none;
+  .ql-btn-ink:active,
+  .ql-btn-secondary:active,
+  .ql-btn-soft:active,
+  .ql-arrow-glide {
+    transform: none !important;
+    transition: none !important;
   }
 }

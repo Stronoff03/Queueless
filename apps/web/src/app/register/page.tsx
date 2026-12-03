@@ -3,7 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
 import { TopNav } from '@/components/shell';
+import { AnimatedTabs, BrandLogo } from '@/components/motion-primitives';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function RegisterPage() {
@@ -32,18 +34,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-28 md:pb-12">
       <TopNav />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
-        <div className="ql-surface rounded-xl p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold">Yeni hesap oluştur</h1>
+      <main className="mx-auto flex max-w-md flex-col px-4 py-10">
+        <div className="ql-surface rounded-3xl p-7 sm:p-9">
+          <BrandLogo size={42} />
+          <h1 className="mt-4 font-display text-2xl font-extrabold">Hesap oluştur</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-            Sıraya katılmak veya işletmenizi yönetmek için hesap türünüzü seçin.
+            Sıraya katılmak veya işletmeni eklemek için rolünü seç.
           </p>
 
           {error && (
             <div
-              className="mt-4 rounded-md px-3 py-2 text-sm"
+              className="mt-4 rounded-2xl px-4 py-2.5 text-sm font-medium"
               style={{
                 backgroundColor: 'var(--ql-status-cancelled-bg)',
                 color: 'var(--ql-status-cancelled-fg)',
@@ -54,29 +57,20 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={onSubmit} className="mt-5 space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {([
+            <AnimatedTabs<'CUSTOMER' | 'BUSINESS_OWNER'>
+              layoutId="ql-register-role"
+              variant="pill"
+              value={role}
+              onChange={setRole}
+              className="w-full justify-between"
+              items={[
                 { value: 'CUSTOMER', label: 'Müşteri' },
-                { value: 'BUSINESS_OWNER', label: 'İşletme sahibi' },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setRole(opt.value)}
-                  className="rounded-md border px-3 py-2 text-sm font-medium transition-colors"
-                  style={{
-                    backgroundColor: role === opt.value ? 'var(--ql-accent-soft)' : 'var(--ql-bg-surface)',
-                    borderColor: role === opt.value ? 'var(--ql-accent-primary)' : 'var(--ql-border-strong)',
-                    color: role === opt.value ? 'var(--ql-accent-primary)' : 'var(--ql-text-secondary)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+                { value: 'BUSINESS_OWNER', label: 'İşletme Sahibi' },
+              ]}
+            />
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 Ad Soyad
               </label>
               <input
@@ -84,12 +78,12 @@ export default function RegisterPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 E-posta
               </label>
               <input
@@ -97,12 +91,12 @@ export default function RegisterPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 Telefon (isteğe bağlı)
               </label>
               <input
@@ -110,12 +104,12 @@ export default function RegisterPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+90 5xx xxx xx xx"
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 Parola
               </label>
               <input
@@ -124,18 +118,23 @@ export default function RegisterPage() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
-            <button type="submit" disabled={loading} className="ql-btn-primary w-full py-2.5 text-sm">
-              {loading ? 'Kaydediliyor...' : 'Hesap oluştur'}
+            <button
+              type="submit"
+              disabled={loading}
+              className="ql-btn-primary inline-flex w-full items-center justify-center gap-2 py-3 text-sm"
+            >
+              <span>{loading ? 'Kaydediliyor...' : 'Hesap Oluştur'}</span>
+              <ArrowRight className="ql-arrow-glide h-4 w-4" />
             </button>
           </form>
 
-          <p className="mt-5 text-center text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-            Zaten hesabınız var mı?{' '}
-            <Link href="/login" className="font-medium underline" style={{ color: 'var(--ql-accent-primary)' }}>
+          <p className="mt-6 text-center text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
+            Zaten hesabın var mı?{' '}
+            <Link href="/login" className="font-semibold hover:underline" style={{ color: 'var(--ql-accent-primary)' }}>
               Giriş yap
             </Link>
           </p>

@@ -10,6 +10,9 @@ import {
   BarChart3,
   Calendar,
   Check,
+  CheckCircle2,
+  Clock,
+  Download,
   ExternalLink,
   Monitor,
   Package,
@@ -20,10 +23,16 @@ import {
   Settings,
   Tag,
   Trash2,
+  TrendingUp,
   UserCheck,
+  Users,
+  UserX,
+  Wallet,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { TopNav } from '@/components/shell';
-import { StatusBadge } from '@/components/ui';
+import { StatusBadge, translateStatus } from '@/components/ui';
+import { DrawOnIcon, LivePulseDot, MICRO_TAB_SPRING, SoftSelect } from '@/components/motion-primitives';
 import { api, API_URL, formatCurrency, formatWaitDuration, getStoredAccessToken, WS_URL } from '@/lib/api';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -102,6 +111,65 @@ export default function BusinessConsolePage() {
   const [newCouponVal, setNewCouponVal] = useState('10');
   const [slotDate, setSlotDate] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
   const [notice, setNotice] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const changeSection = (next: SectionTab) => {
+    setNotice('');
+    setErrorMsg('');
+    setSection(next);
+  };
+
+  const runAction = async (fn: () => Promise<void>, successMessage?: string) => {
+    setNotice('');
+    setErrorMsg('');
+    try {
+      await fn();
+      if (successMessage) setNotice(successMessage);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : 'İşlem tamamlanamadı');
+    }
+  };
+
+  const downloadCsv = async () => {
+    if (!currentBiz) return;
+    setNotice('');
+    setErrorMsg('');
+    setExportingCsv(true);
+    try {
+      const token = getStoredAccessToken();
+      const res = await fetch(`${API_URL}/api/analytics/business/${currentBiz.id}/export.csv`, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        let message = `CSV indirilemedi (HTTP ${res.status})`;
+        try {
+          const parsed = JSON.parse(text) as { error?: string; message?: string };
+          message = parsed.error ?? parsed.message ?? message;
+        } catch {
+          // ignore non-json
+        }
+        throw new Error(message);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `queueless-${currentBiz.slug}-analitik.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setNotice('Analitik raporu CSV olarak indirildi.');
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : 'CSV indirilemedi');
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const currentBiz = businesses.find((b) => b.id === selectedId) ?? businesses[0] ?? null;
 
@@ -151,47 +219,48 @@ export default function BusinessConsolePage() {
 
   const updateSettings = async (patch: Partial<BusinessSettings>) => {
     if (!currentBiz) return;
-    const res = await api.patch<{ settings: BusinessSettings }>(`/api/businesses/${currentBiz.id}/settings`, patch);
-    setBusinesses((prev) =>
-      prev.map((b) => (b.id === currentBiz.id ? { ...b, settings: res.settings } : b)),
-    );
-    setNotice('İşletme ayarları kaydedildi.');
+    await runAction(async () => {
+      const res = await api.patch<{ settings: BusinessSettings }>(`/api/businesses/${currentBiz.id}/settings`, patch);
+      setBusinesses((prev) =>
+        prev.map((b) => (b.id === currentBiz.id ? { ...b, settings: res.settings } : b)),
+      );
+    }, 'İşletme ayarları kaydedildi.');
   };
 
   const callNext = async (counterId?: string, entryId?: string) => {
     if (!currentBiz) return;
-    setNotice('');
-    try {
+    await runAction(async () => {
       const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${currentBiz.id}/call-next`, {
         ...(counterId ? { counterId } : {}),
         ...(entryId ? { entryId } : {}),
       });
       setSnapshot(res.snapshot);
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Çağrı yapılamadı');
-    }
+    });
   };
 
   const togglePause = async () => {
     if (!currentBiz || !snapshot) return;
-    const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${currentBiz.id}/state`, {
-      isPaused: !snapshot.isPaused,
-    });
-    setSnapshot(res.snapshot);
+    await runAction(async () => {
+      const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${currentBiz.id}/state`, {
+        isPaused: !snapshot.isPaused,
+      });
+      setSnapshot(res.snapshot);
+    }, snapshot.isPaused ? 'Sıra devam ettirildi.' : 'Sıra duraklatıldı.');
   };
 
   const toggleOpen = async () => {
     if (!currentBiz || !snapshot) return;
-    const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${currentBiz.id}/state`, {
-      isOpen: !snapshot.isOpen,
-    });
-    setSnapshot(res.snapshot);
+    await runAction(async () => {
+      const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${currentBiz.id}/state`, {
+        isOpen: !snapshot.isOpen,
+      });
+      setSnapshot(res.snapshot);
+    }, snapshot.isOpen ? 'Sıra kapatıldı.' : 'Sıra açıldı.');
   };
 
   const createPairing = async (mode: 'TV_DISPLAY' | 'SELF_CHECKIN') => {
     if (!currentBiz) return;
-    setNotice('');
-    try {
+    await runAction(async () => {
       const res = await api.post<{ pairingCode: string; label: string; mode: string }>(
         `/api/kiosk/${currentBiz.id}/pairings`,
         {
@@ -201,9 +270,7 @@ export default function BusinessConsolePage() {
       );
       setLastPairingCode({ code: res.pairingCode, label: res.label, mode: res.mode });
       await loadOperationalData(currentBiz.id);
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Eşleştirme kodu üretilemedi');
-    }
+    }, 'Yeni eşleştirme kodu üretildi.');
   };
 
   if (authLoading) return null;
@@ -211,7 +278,7 @@ export default function BusinessConsolePage() {
   if (!user || (user.role !== 'BUSINESS_OWNER' && user.role !== 'ADMIN')) {
     return (
       <div className="min-h-screen">
-        <TopNav />
+        <TopNav align="sidebar" />
         <div className="mx-auto max-w-md px-4 py-16 text-center">
           <div className="ql-surface space-y-4 rounded-xl p-8">
             <h1 className="font-display text-xl font-bold">İşletme sahibi paneli</h1>
@@ -247,24 +314,22 @@ export default function BusinessConsolePage() {
 
   return (
     <div className="min-h-screen">
-      <TopNav />
+      <TopNav align="sidebar" />
 
-      <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
-        {/* Slim 220px Sidebar */}
+      <div className="mx-auto flex max-w-7xl flex-col pb-24 lg:flex-row lg:pb-0">
+        {/* Square-inspired Calm Warm Sidebar with Sliding Active Pill */}
         <aside
-          className="border-b p-4 lg:min-h-[calc(100vh-3.5rem)] lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r"
+          className="border-b p-4 lg:min-h-[calc(100vh-4rem)] lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r"
           style={{ backgroundColor: 'var(--ql-bg-surface)', borderColor: 'var(--ql-border-subtle)' }}
         >
           {businesses.length > 1 && (
-            <select
+            <SoftSelect
+              ariaLabel="İşletme seç"
               value={currentBiz?.id ?? ''}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="ql-input mb-4 w-full px-2.5 py-1.5 text-xs font-medium"
-            >
-              {businesses.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedId}
+              options={businesses.map((b) => ({ value: b.id, label: b.name }))}
+              className="mb-4 w-full"
+            />
           )}
 
           <nav className="flex flex-wrap gap-1 lg:flex-col">
@@ -274,21 +339,28 @@ export default function BusinessConsolePage() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setSection(id)}
-                  className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors"
+                  onClick={() => changeSection(id)}
+                  className="relative flex cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2.5 text-left text-sm font-semibold transition-colors"
                   style={{
-                    backgroundColor: active ? 'var(--ql-accent-soft)' : 'transparent',
                     color: active ? 'var(--ql-accent-primary)' : 'var(--ql-text-secondary)',
                   }}
                 >
-                  <span className="flex items-center gap-2">
-                    <Icon className="h-4 w-4" strokeWidth={1.5} />
+                  {active && (
+                    <motion.span
+                      layoutId="ql-biz-sidebar-pill"
+                      transition={MICRO_TAB_SPRING}
+                      className="absolute inset-0 -z-10 rounded-full"
+                      style={{ backgroundColor: 'var(--ql-accent-soft)' }}
+                    />
+                  )}
+                  <span className="flex items-center gap-2.5">
+                    <DrawOnIcon icon={Icon} play={active} className="h-4 w-4" strokeWidth={active ? 2 : 1.65} />
                     {label}
                   </span>
                   {id === 'kiosk' && (
                     <span
                       className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: kioskEnabled ? 'var(--ql-accent-primary)' : 'var(--ql-border-strong)' }}
+                      style={{ backgroundColor: kioskEnabled ? '#10B981' : 'var(--ql-border-strong)' }}
                     />
                   )}
                 </button>
@@ -311,21 +383,26 @@ export default function BusinessConsolePage() {
                 style={{ borderColor: 'var(--ql-border-subtle)' }}
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="font-display text-xl font-bold">{currentBiz.name}</h1>
-                    <StatusBadge tone={snapshot?.isOpen ? (snapshot.isPaused ? 'paused' : 'called') : 'cancelled'}>
-                      {snapshot?.isOpen ? (snapshot.isPaused ? 'Duraklatıldı' : 'Sıra açık') : 'Sıra kapalı'}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="font-display text-2xl font-extrabold">{currentBiz.name}</h1>
+                    <StatusBadge
+                      withDot
+                      tone={snapshot?.isOpen ? (snapshot.isPaused ? 'paused' : 'completed') : 'cancelled'}
+                    >
+                      {snapshot?.isOpen ? (snapshot.isPaused ? 'Duraklatıldı' : 'Sıra Açık') : 'Sıra Kapalı'}
                     </StatusBadge>
                     <button
                       type="button"
-                      onClick={() => setSection('kiosk')}
-                      className="rounded-md border px-2 py-0.5 text-xs font-medium"
+                      onClick={() => changeSection('kiosk')}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
                       style={{
-                        borderColor: 'var(--ql-border-subtle)',
+                        backgroundColor: kioskEnabled ? 'var(--ql-accent-soft)' : 'var(--ql-bg-surface)',
+                        borderColor: kioskEnabled ? 'var(--ql-accent-primary)' : 'var(--ql-border-subtle)',
                         color: kioskEnabled ? 'var(--ql-accent-primary)' : 'var(--ql-text-muted)',
                       }}
                     >
-                      TV Kiosk: {kioskEnabled ? 'Etkin' : 'Kapalı (İsteğe bağlı)'}
+                      <LivePulseDot active={kioskEnabled} color="#FF4D2E" />
+                      TV Kiosk: {kioskEnabled ? 'Aktif' : 'Kapalı (İsteğe bağlı)'}
                     </button>
                   </div>
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
@@ -355,14 +432,27 @@ export default function BusinessConsolePage() {
 
               {notice && (
                 <div
-                  className="rounded-lg border px-4 py-2.5 text-sm"
+                  className="rounded-xl border px-4 py-2.5 text-sm font-medium"
                   style={{
-                    backgroundColor: 'var(--ql-accent-soft)',
-                    borderColor: 'var(--ql-accent-primary)',
-                    color: 'var(--ql-accent-primary)',
+                    backgroundColor: 'var(--ql-status-completed-bg)',
+                    borderColor: 'var(--ql-status-completed-fg)',
+                    color: 'var(--ql-status-completed-fg)',
                   }}
                 >
                   {notice}
+                </div>
+              )}
+
+              {errorMsg && (
+                <div
+                  className="rounded-xl border px-4 py-2.5 text-sm font-medium"
+                  style={{
+                    backgroundColor: 'var(--ql-status-cancelled-bg)',
+                    borderColor: 'var(--ql-status-cancelled-fg)',
+                    color: 'var(--ql-status-cancelled-fg)',
+                  }}
+                >
+                  {errorMsg}
                 </div>
               )}
 
@@ -401,20 +491,24 @@ export default function BusinessConsolePage() {
                             <div className="mt-4 flex gap-2">
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/complete`, {});
-                                  setSnapshot(res.snapshot);
-                                }}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/complete`, {});
+                                    setSnapshot(res.snapshot);
+                                  }, `${entry.ticketCode} tamamlandı.`)
+                                }
                                 className="ql-btn-primary flex-1 py-1.5 text-xs"
                               >
                                 Tamamla
                               </button>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/no-show`, {});
-                                  setSnapshot(res.snapshot);
-                                }}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/no-show`, {});
+                                    setSnapshot(res.snapshot);
+                                  }, `${entry.ticketCode} gelmedi olarak işaretlendi.`)
+                                }
                                 className="ql-btn-secondary px-3 py-1.5 text-xs"
                               >
                                 Gelmedi
@@ -493,13 +587,15 @@ export default function BusinessConsolePage() {
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={async () => {
+                                        onClick={() => {
                                           const nextP = entry.priority === 'VIP' ? 'NORMAL' : 'VIP';
-                                          const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(
-                                            `/api/queues/entries/${entry.id}/priority`,
-                                            { priority: nextP },
-                                          );
-                                          setSnapshot(res.snapshot);
+                                          void runAction(async () => {
+                                            const res = await api.patch<{ snapshot: QueueSnapshotPayload }>(
+                                              `/api/queues/entries/${entry.id}/priority`,
+                                              { priority: nextP },
+                                            );
+                                            setSnapshot(res.snapshot);
+                                          }, `${entry.ticketCode} önceliği ${translateStatus(nextP)} olarak güncellendi.`);
                                         }}
                                         className="ql-btn-secondary px-2 py-1 text-xs"
                                       >
@@ -507,10 +603,12 @@ export default function BusinessConsolePage() {
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={async () => {
-                                          const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/cancel`, {});
-                                          setSnapshot(res.snapshot);
-                                        }}
+                                        onClick={() =>
+                                          void runAction(async () => {
+                                            const res = await api.post<{ snapshot: QueueSnapshotPayload }>(`/api/queues/entries/${entry.id}/cancel`, {});
+                                            setSnapshot(res.snapshot);
+                                          }, `${entry.ticketCode} iptal edildi.`)
+                                        }
                                         className="ql-btn-secondary px-2 py-1 text-xs"
                                       >
                                         İptal
@@ -529,24 +627,48 @@ export default function BusinessConsolePage() {
                   {/* Compact Right Summary Rail */}
                   <div className="space-y-4">
                     <div className="ql-surface divide-y rounded-xl" style={{ borderColor: 'var(--ql-border-subtle)' }}>
-                      <div className="p-4">
-                        <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>Bekleyen sıra</p>
-                        <p className="mt-1 font-mono-tabular text-2xl font-bold">{waitingEntries.length} kişi</p>
+                      <div className="flex items-start justify-between gap-3 p-4">
+                        <div>
+                          <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>Bekleyen sıra</p>
+                          <p className="mt-1 font-mono-tabular text-2xl font-bold">{waitingEntries.length} kişi</p>
+                        </div>
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: 'var(--ql-accent-soft)', color: 'var(--ql-accent-primary)' }}
+                        >
+                          <Users className="h-4.5 w-4.5" strokeWidth={1.85} />
+                        </span>
                       </div>
-                      <div className="p-4">
-                        <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>Ortalama servis süresi</p>
-                        <p className="mt-1 font-mono-tabular text-2xl font-bold">
-                          {((snapshot?.avgServiceSeconds ?? 300) / 60).toFixed(1)} dk
-                        </p>
+                      <div className="flex items-start justify-between gap-3 p-4">
+                        <div>
+                          <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>Ortalama servis süresi</p>
+                          <p className="mt-1 font-mono-tabular text-2xl font-bold">
+                            {((snapshot?.avgServiceSeconds ?? 300) / 60).toFixed(1)} dk
+                          </p>
+                        </div>
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: 'var(--ql-status-waiting-bg)', color: 'var(--ql-status-waiting-fg)' }}
+                        >
+                          <Clock className="h-4.5 w-4.5" strokeWidth={1.85} />
+                        </span>
                       </div>
-                      <div className="p-4">
-                        <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>30 günlük ciro / net kâr</p>
-                        <p className="mt-1 font-mono-tabular text-lg font-bold">
-                          {formatCurrency(analytics?.summary.totalRevenue ?? 0)}
-                        </p>
-                        <p className="text-xs" style={{ color: 'var(--ql-status-completed-fg)' }}>
-                          Net kâr: {formatCurrency(analytics?.summary.netProfit ?? 0)}
-                        </p>
+                      <div className="flex items-start justify-between gap-3 p-4">
+                        <div>
+                          <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>30 günlük ciro / net kâr</p>
+                          <p className="mt-1 font-mono-tabular text-lg font-bold">
+                            {formatCurrency(analytics?.summary.totalRevenue ?? 0)}
+                          </p>
+                          <p className="text-xs" style={{ color: 'var(--ql-status-completed-fg)' }}>
+                            Net kâr: {formatCurrency(analytics?.summary.netProfit ?? 0)}
+                          </p>
+                        </div>
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: 'var(--ql-status-completed-bg)', color: 'var(--ql-status-completed-fg)' }}
+                        >
+                          <Wallet className="h-4.5 w-4.5" strokeWidth={1.85} />
+                        </span>
                       </div>
                     </div>
 
@@ -671,10 +793,12 @@ export default function BusinessConsolePage() {
                               </div>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  await api.delete(`/api/kiosk/${currentBiz.id}/devices/${d.id}`);
-                                  await loadOperationalData(currentBiz.id);
-                                }}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await api.delete(`/api/kiosk/${currentBiz.id}/devices/${d.id}`);
+                                    await loadOperationalData(currentBiz.id);
+                                  }, 'Cihaz kaldırıldı.')
+                                }
                                 className="ql-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -693,18 +817,20 @@ export default function BusinessConsolePage() {
               {section === 'products' && (
                 <div className="space-y-5">
                   <form
-                    onSubmit={async (e) => {
+                    onSubmit={(e) => {
                       e.preventDefault();
-                      await api.post(`/api/products/business/${currentBiz.id}`, {
-                        name: newProdName,
-                        price: Number(newProdPrice),
-                        cost: Number(newProdCost),
-                        durationMinutes: Number(newProdDuration),
-                        trackStock: newProdTrackStock,
-                        stockQuantity: newProdTrackStock ? Number(newProdStock) : null,
-                      });
-                      setNewProdName('');
-                      await loadOperationalData(currentBiz.id);
+                      void runAction(async () => {
+                        await api.post(`/api/products/business/${currentBiz.id}`, {
+                          name: newProdName,
+                          price: Number(newProdPrice),
+                          cost: Number(newProdCost),
+                          durationMinutes: Number(newProdDuration),
+                          trackStock: newProdTrackStock,
+                          stockQuantity: newProdTrackStock ? Number(newProdStock) : null,
+                        });
+                        setNewProdName('');
+                        await loadOperationalData(currentBiz.id);
+                      }, 'Ürün / hizmet eklendi.');
                     }}
                     className="ql-surface grid gap-3 rounded-xl p-4 sm:grid-cols-6"
                   >
@@ -729,7 +855,10 @@ export default function BusinessConsolePage() {
                     {products.map((p) => (
                       <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
                         <div>
-                          <p className="font-medium">{p.name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium">{p.name}</p>
+                            {p.isOffSale && <StatusBadge tone="cancelled">Satış dışı</StatusBadge>}
+                          </div>
                           <p className="font-mono-tabular text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
                             Satış: {formatCurrency(Number(p.price))} • Maliyet: {formatCurrency(Number(p.cost))} • {p.durationMinutes} dk •{' '}
                             {p.trackStock ? `Stok: ${p.stockQuantity ?? 0}` : 'Sınırsız hizmet'}
@@ -738,20 +867,24 @@ export default function BusinessConsolePage() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={async () => {
-                              await api.patch(`/api/products/${p.id}`, { isOffSale: !p.isOffSale });
-                              await loadOperationalData(currentBiz.id);
-                            }}
+                            onClick={() =>
+                              void runAction(async () => {
+                                await api.patch(`/api/products/${p.id}`, { isOffSale: !p.isOffSale });
+                                await loadOperationalData(currentBiz.id);
+                              }, p.isOffSale ? 'Ürün tekrar satışa açıldı.' : 'Ürün satış dışı bırakıldı.')
+                            }
                             className="ql-btn-secondary px-2.5 py-1 text-xs"
                           >
                             {p.isOffSale ? 'Satışa aç' : 'Satış dışı bırak'}
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await api.delete(`/api/products/${p.id}`);
-                              await loadOperationalData(currentBiz.id);
-                            }}
+                            onClick={() =>
+                              void runAction(async () => {
+                                await api.delete(`/api/products/${p.id}`);
+                                await loadOperationalData(currentBiz.id);
+                              }, 'Ürün silindi.')
+                            }
                             className="ql-btn-secondary px-2 py-1 text-xs"
                           >
                             Sil
@@ -773,15 +906,17 @@ export default function BusinessConsolePage() {
                     </div>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const res = await api.post<{ createdCount: number }>(`/api/appointments/business/${currentBiz.id}/slots/generate`, {
-                          date: slotDate,
-                          startHour: 9,
-                          endHour: 18,
-                          slotMinutes: 30,
-                        });
-                        setNotice(`${res.createdCount} adet 30 dk randevu slotu açıldı.`);
-                      }}
+                      onClick={() =>
+                        void runAction(async () => {
+                          const res = await api.post<{ createdCount: number }>(`/api/appointments/business/${currentBiz.id}/slots/generate`, {
+                            date: slotDate,
+                            startHour: 9,
+                            endHour: 18,
+                            slotMinutes: 30,
+                          });
+                          setNotice(`${res.createdCount} adet 30 dk randevu slotu açıldı.`);
+                        })
+                      }
                       className="ql-btn-primary px-4 py-2 text-xs"
                     >
                       09:00–18:00 slotları üret (30 dk)
@@ -800,19 +935,60 @@ export default function BusinessConsolePage() {
                               {new Date(a.dateTime).toLocaleString('tr-TR')}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <StatusBadge tone={a.status === 'CONFIRMED' ? 'called' : 'neutral'}>{a.status}</StatusBadge>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge
+                              withDot
+                              tone={
+                                a.status === 'CONFIRMED' || a.status === 'COMPLETED'
+                                  ? 'completed'
+                                  : a.status === 'PENDING'
+                                    ? 'waiting'
+                                    : 'cancelled'
+                              }
+                            >
+                              {translateStatus(a.status)}
+                            </StatusBadge>
                             {a.status === 'PENDING' && (
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  await api.patch(`/api/appointments/${a.id}/status`, { status: 'CONFIRMED' });
-                                  await loadOperationalData(currentBiz.id);
-                                }}
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await api.patch(`/api/appointments/${a.id}/status`, { status: 'CONFIRMED' });
+                                    await loadOperationalData(currentBiz.id);
+                                  }, 'Randevu onaylandı.')
+                                }
                                 className="ql-btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-xs"
                               >
                                 <Check className="h-3 w-3" />
                                 Onayla
+                              </button>
+                            )}
+                            {a.status === 'CONFIRMED' && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await api.patch(`/api/appointments/${a.id}/status`, { status: 'COMPLETED' });
+                                    await loadOperationalData(currentBiz.id);
+                                  }, 'Randevu tamamlandı.')
+                                }
+                                className="ql-btn-primary px-2.5 py-1 text-xs"
+                              >
+                                Tamamla
+                              </button>
+                            )}
+                            {(a.status === 'PENDING' || a.status === 'CONFIRMED') && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void runAction(async () => {
+                                    await api.patch(`/api/appointments/${a.id}/status`, { status: 'CANCELLED' });
+                                    await loadOperationalData(currentBiz.id);
+                                  }, 'Randevu iptal edildi.')
+                                }
+                                className="ql-btn-secondary px-2.5 py-1 text-xs"
+                              >
+                                İptal
                               </button>
                             )}
                           </div>
@@ -827,16 +1003,18 @@ export default function BusinessConsolePage() {
               {section === 'discounts' && (
                 <div className="space-y-4">
                   <form
-                    onSubmit={async (e) => {
+                    onSubmit={(e) => {
                       e.preventDefault();
-                      await api.post(`/api/discounts/business/${currentBiz.id}`, {
-                        code: newCouponCode.toUpperCase(),
-                        type: 'PERCENTAGE',
-                        value: Number(newCouponVal),
-                        maxUsageCount: 100,
-                      });
-                      setNewCouponCode('');
-                      await loadOperationalData(currentBiz.id);
+                      void runAction(async () => {
+                        await api.post(`/api/discounts/business/${currentBiz.id}`, {
+                          code: newCouponCode.trim().toUpperCase(),
+                          type: 'PERCENTAGE',
+                          value: Number(newCouponVal),
+                          maxUsageCount: 100,
+                        });
+                        setNewCouponCode('');
+                        await loadOperationalData(currentBiz.id);
+                      }, 'Kupon oluşturuldu.');
                     }}
                     className="ql-surface flex flex-wrap gap-3 rounded-xl p-4"
                   >
@@ -851,15 +1029,17 @@ export default function BusinessConsolePage() {
                         <div>
                           <span className="font-mono-tabular font-bold">{d.code}</span>
                           <span className="ml-2 text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
-                            {d.type === 'PERCENTAGE' ? `%${d.value}` : `₺${d.value}`} • Kullanım: {d.usedCount}/{d.maxUsageCount}
+                            {d.type === 'PERCENTAGE' ? `%${d.value}` : `₺ ${d.value}`} • Kullanım: {d.usedCount}/{d.maxUsageCount}
                           </span>
                         </div>
                         <button
                           type="button"
-                          onClick={async () => {
-                            await api.delete(`/api/discounts/${d.id}`);
-                            await loadOperationalData(currentBiz.id);
-                          }}
+                          onClick={() =>
+                            void runAction(async () => {
+                              await api.delete(`/api/discounts/${d.id}`);
+                              await loadOperationalData(currentBiz.id);
+                            }, 'Kupon silindi.')
+                          }
                           className="ql-btn-secondary px-2.5 py-1 text-xs"
                         >
                           Sil
@@ -873,16 +1053,48 @@ export default function BusinessConsolePage() {
               {/* ANALYTICS SECTION */}
               {section === 'analytics' && analytics && (
                 <div className="space-y-5">
-                  <div className="grid gap-4 sm:grid-cols-4">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                      { label: 'Tamamlanan bilet', value: String(analytics.summary.completedCount) },
-                      { label: 'No-show oranı', value: `%${analytics.summary.noShowRate}` },
-                      { label: 'Toplam ciro', value: formatCurrency(analytics.summary.totalRevenue) },
-                      { label: 'Net kâr', value: formatCurrency(analytics.summary.netProfit) },
-                    ].map((kpi) => (
-                      <div key={kpi.label} className="ql-surface rounded-xl p-4">
-                        <p className="text-xs" style={{ color: 'var(--ql-text-muted)' }}>{kpi.label}</p>
-                        <p className="mt-1 font-mono-tabular text-xl font-bold">{kpi.value}</p>
+                      {
+                        label: 'Tamamlanan bilet',
+                        value: String(analytics.summary.completedCount),
+                        Icon: CheckCircle2,
+                        iconBg: 'var(--ql-status-completed-bg)',
+                        iconColor: 'var(--ql-status-completed-fg)',
+                      },
+                      {
+                        label: 'No-show oranı',
+                        value: `%${analytics.summary.noShowRate}`,
+                        Icon: UserX,
+                        iconBg: 'var(--ql-status-waiting-bg)',
+                        iconColor: 'var(--ql-status-waiting-fg)',
+                      },
+                      {
+                        label: 'Toplam ciro',
+                        value: formatCurrency(analytics.summary.totalRevenue),
+                        Icon: Wallet,
+                        iconBg: 'var(--ql-accent-soft)',
+                        iconColor: 'var(--ql-accent-primary)',
+                      },
+                      {
+                        label: 'Net kâr',
+                        value: formatCurrency(analytics.summary.netProfit),
+                        Icon: TrendingUp,
+                        iconBg: 'var(--ql-pastel-repair)',
+                        iconColor: '#3B82F6',
+                      },
+                    ].map(({ label, value, Icon, iconBg, iconColor }) => (
+                      <div key={label} className="ql-surface flex items-start justify-between gap-3 rounded-xl p-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium" style={{ color: 'var(--ql-text-muted)' }}>{label}</p>
+                          <p className="mt-1.5 font-mono-tabular text-xl font-bold">{value}</p>
+                        </div>
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: iconBg, color: iconColor }}
+                        >
+                          <Icon className="h-4.5 w-4.5" strokeWidth={1.85} />
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -890,14 +1102,15 @@ export default function BusinessConsolePage() {
                   <div className="ql-surface rounded-xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="font-display text-sm font-semibold">Saatlik yoğunluk dağılımı</h3>
-                      <a
-                        href={`${API_URL}/api/analytics/business/${currentBiz.id}/export.csv`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ql-btn-secondary px-3 py-1 text-xs"
+                      <button
+                        type="button"
+                        disabled={exportingCsv}
+                        onClick={() => void downloadCsv()}
+                        className="ql-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                       >
-                        CSV indir
-                      </a>
+                        <Download className="h-3.5 w-3.5" />
+                        {exportingCsv ? 'İndiriliyor...' : 'CSV indir'}
+                      </button>
                     </div>
                     <div className="mt-4 flex h-32 items-end gap-1">
                       {analytics.hourlyHeatmap.map((h) => {

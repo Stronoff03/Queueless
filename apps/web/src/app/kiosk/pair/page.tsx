@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Monitor } from 'lucide-react';
+import { Monitor, ArrowRight } from 'lucide-react';
 import { TopNav } from '@/components/shell';
 import { api } from '@/lib/api';
 
@@ -37,20 +37,28 @@ export default function KioskPairPage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-24">
       <TopNav />
-      <main className="mx-auto max-w-md px-4 py-16">
-        <div className="ql-surface space-y-5 rounded-xl p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <Monitor className="h-5 w-5" style={{ color: 'var(--ql-accent-primary)' }} strokeWidth={1.5} />
-            <h1 className="font-display text-xl font-bold">TV veya Kiosk cihazını eşleştir</h1>
+      <main className="mx-auto max-w-md px-4 py-14">
+        <div className="ql-surface space-y-5 rounded-3xl p-7 sm:p-9">
+          <div
+            className="flex h-12 w-12 items-center justify-center rounded-2xl"
+            style={{ backgroundColor: 'var(--ql-accent-soft)', color: 'var(--ql-accent-primary)' }}
+          >
+            <Monitor className="h-6 w-6" strokeWidth={1.8} />
           </div>
-          <p className="text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-            İşletme panelinde <strong>Kiosk / TV modu</strong> sekmesinden oluşturduğunuz 6 karakterli eşleştirme kodunu girin. Bu özellik isteğe bağlıdır ve yalnızca Kiosk modu açık işletmelerde çalışır.
-          </p>
+          <div>
+            <h1 className="font-display text-2xl font-extrabold">TV veya Kiosk eşleştir</h1>
+            <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--ql-text-secondary)' }}>
+              İşletme panelindeki <strong>Kiosk / TV modu</strong> sekmesinden ürettiğiniz 6 karakterli kodu girin. Bu özellik tamamen isteğe bağlıdır.
+            </p>
+          </div>
 
           {error && (
-            <div className="rounded-md px-3 py-2 text-sm" style={{ backgroundColor: 'var(--ql-status-cancelled-bg)', color: 'var(--ql-status-cancelled-fg)' }}>
+            <div
+              className="rounded-2xl px-4 py-3 text-sm font-medium"
+              style={{ backgroundColor: 'var(--ql-status-cancelled-bg)', color: 'var(--ql-status-cancelled-fg)' }}
+            >
               {error}
             </div>
           )}
@@ -62,11 +70,16 @@ export default function KioskPairPage() {
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Ör. K7M9P2"
-              className="ql-input w-full px-4 py-3 text-center font-mono-tabular text-2xl font-bold tracking-[0.25em]"
+              placeholder="K7M9P2"
+              className="ql-input w-full px-4 py-3.5 text-center font-mono-tabular text-2xl font-bold tracking-[0.25em]"
             />
-            <button type="submit" disabled={loading || code.trim().length < 6} className="ql-btn-primary w-full py-2.5 text-sm">
-              {loading ? 'Eşleştiriliyor...' : 'Cihazı bağla'}
+            <button
+              type="submit"
+              disabled={loading || code.trim().length < 6}
+              className="ql-btn-primary inline-flex w-full items-center justify-center gap-2 py-3 text-sm"
+            >
+              <span>{loading ? 'Eşleştiriliyor...' : 'Cihazı Bağla'}</span>
+              <ArrowRight className="ql-arrow-glide h-4 w-4" />
             </button>
           </form>
         </div>

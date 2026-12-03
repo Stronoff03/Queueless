@@ -1,11 +1,11 @@
 {
-  "name": "QueueLess — Akıllı Sıra ve Randevu Platformu",
+  "name": "QueueLess — Sırada Bekleme, Cebinden Takip Et",
   "short_name": "QueueLess",
-  "description": "İşletmelerde beklemeden canlı sıraya katılın, randevu alın ve sürenizi takip edin.",
+  "description": "Yakındaki fırın, berber, kafe, klinik ve servislerde anlık sıraya katılın ve sürenizi takip edin.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F8FA",
-  "theme_color": "#0F766E",
+  "background_color": "#FAF8F5",
+  "theme_color": "#FF4D2E",
   "lang": "tr",
   "icons": [
     {

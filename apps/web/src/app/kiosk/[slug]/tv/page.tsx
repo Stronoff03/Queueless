@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { createQueueLessSocket } from '@queueless/api-client';
 import type { QueueCalledPayload, QueueSnapshotPayload } from '@queueless/shared';
-import { Volume2, VolumeX } from 'lucide-react';
-import { LivePulseDot, SplitFlapCode } from '@/components/motion-primitives';
+import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import { BrandLogo, LivePulseDot, SplitFlapCode } from '@/components/motion-primitives';
 import { api, formatWaitDuration, getStoredAccessToken, WS_URL } from '@/lib/api';
 
 interface KioskPublicStatus {
@@ -27,8 +27,23 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [clock, setClock] = useState('');
   const [voiceOn, setVoiceOn] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [error, setError] = useState('');
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch {
+      // Fullscreen may be blocked by browser sandbox
+    }
+  };
 
   useEffect(() => {
     const tick = () =>
@@ -92,7 +107,6 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
           });
           if (mounted) setSnapshot(res.snapshot);
         } else {
-          // Owner preview or public snapshot fallback when kioskEnabled is true
           const res = await api.get<{ snapshot: QueueSnapshotPayload }>(`/api/queues/${st.businessId}/snapshot`, {
             skipAuth: true,
           });
@@ -131,15 +145,18 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
   // Clean gated view when business has NOT enabled optional Kiosk mode
   if (status && !status.kioskEnabled) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0E1116] px-6 text-[#F3F4F6]">
-        <div className="max-w-md space-y-4 rounded-xl border border-[#262C36] bg-[#161B22] p-8 text-center">
-          <h1 className="font-display text-xl font-bold">{status.name}</h1>
-          <p className="text-sm text-[#B5BDC9]">
-            Bu işletme için Kiosk / TV bekleme ekranı modu şu an kapalı. İşletme sahibi ayarlardan isteğe bağlı olarak etkinleştirebilir.
+      <div className="flex min-h-screen items-center justify-center bg-[#141210] px-6 text-[#FAF8F5]">
+        <div className="max-w-md space-y-4 rounded-3xl border border-[#2F2A26] bg-[#1D1917] p-8 text-center">
+          <div className="flex justify-center">
+            <BrandLogo size={48} />
+          </div>
+          <h1 className="font-display text-xl font-extrabold">{status.name}</h1>
+          <p className="text-sm text-[#C8C1B8]">
+            Bu işletme için isteğe bağlı Kiosk / TV bekleme ekranı modu şu an kapalı. İşletme sahibi ayarlardan dilediğinde açabilir.
           </p>
           <Link
             href={`/q/${slug}`}
-            className="inline-block rounded-lg bg-[#14B8A6] px-4 py-2 text-sm font-medium text-[#071716]"
+            className="inline-block rounded-full bg-[#FF4D2E] px-5 py-2.5 text-sm font-semibold text-white"
           >
             QR ile sıraya katıl
           </Link>
@@ -153,32 +170,38 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://qless.app';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0E1116] text-[#F3F4F6]">
-      {/* 64px Industrial Swiss Departure Board Header */}
-      <header className="flex h-16 items-center justify-between border-b border-[#262C36] bg-[#161B22] px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#14B8A6] font-mono-tabular text-xs font-bold text-[#071716]">
-            QL
-          </span>
+    <div className="flex min-h-screen flex-col bg-[#141210] text-[#FAF8F5]">
+      {/* Warm Charcoal 16:9 TV Header with New Brand Mark */}
+      <header className="flex h-20 items-center justify-between border-b border-[#2E2925] bg-[#1B1715] px-7">
+        <div className="flex items-center gap-3.5">
+          <BrandLogo size={40} />
           <div>
-            <p className="font-display text-lg font-bold leading-tight">{status?.name ?? 'QueueLess TV'}</p>
+            <p className="font-display text-xl font-extrabold leading-tight">{status?.name ?? 'QueueLess TV'}</p>
             {status?.kioskCustomBanner && (
-              <p className="text-xs text-[#8B95A5]">{status.kioskCustomBanner}</p>
+              <p className="text-xs text-[#A8A096]">{status.kioskCustomBanner}</p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-[#322C28] bg-[#221E1B] px-3.5 py-1.5 text-xs font-medium text-[#C8C1B8]"
+          >
+            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            {isFullscreen ? 'Çık' : 'Tam ekran'}
+          </button>
           <button
             type="button"
             onClick={() => setVoiceOn((v) => !v)}
-            className="flex items-center gap-1.5 rounded-md border border-[#262C36] px-2.5 py-1 text-xs text-[#B5BDC9]"
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-[#322C28] bg-[#221E1B] px-3.5 py-1.5 text-xs font-medium text-[#C8C1B8]"
           >
-            {voiceOn ? <Volume2 className="h-4 w-4 text-[#14B8A6]" /> : <VolumeX className="h-4 w-4" />}
+            {voiceOn ? <Volume2 className="h-4 w-4 text-[#FF4D2E]" /> : <VolumeX className="h-4 w-4" />}
             {voiceOn ? 'Sesli anons açık' : 'Sessiz'}
           </button>
-          <span className="flex items-center gap-2 text-xs font-medium text-[#14B8A6]">
-            <LivePulseDot active color="#14B8A6" />
+          <span className="flex items-center gap-2 rounded-full bg-[#0E2920] px-3 py-1 text-xs font-semibold text-[#34D399]">
+            <LivePulseDot active color="#34D399" />
             Canlı
           </span>
           <span className="font-mono-tabular text-2xl font-bold tracking-tight">{clock}</span>
@@ -186,23 +209,23 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
       </header>
 
       {error ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-[#F87171]">{error}</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-[#FCA5A5]">{error}</div>
       ) : (
-        <main className="grid flex-1 gap-6 p-6 lg:grid-cols-12">
+        <main className="grid flex-1 gap-6 p-7 lg:grid-cols-12">
           {/* LEFT 65% — NOW SERVING */}
           <section className="flex flex-col gap-4 lg:col-span-8">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-semibold text-[#B5BDC9]">Şu an çağrılan</h2>
-              <span className="rounded-md border border-[#262C36] bg-[#161B22] px-2.5 py-1 font-mono-tabular text-xs text-[#B5BDC9]">
+              <h2 className="font-display text-lg font-bold text-[#C8C1B8]">Şu an çağrılan</h2>
+              <span className="rounded-full border border-[#322C28] bg-[#1B1715] px-3 py-1 font-mono-tabular text-xs text-[#C8C1B8]">
                 {serving.length} aktif çağrı
               </span>
             </div>
 
             {serving.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-xl border border-[#262C36] bg-[#161B22] p-12 text-center">
+              <div className="flex flex-1 items-center justify-center rounded-3xl border border-[#2E2925] bg-[#1B1715] p-12 text-center">
                 <div>
-                  <p className="font-display text-2xl font-semibold text-[#B5BDC9]">Çağrı bekleniyor</p>
-                  <p className="mt-2 text-sm text-[#8B95A5]">
+                  <p className="font-display text-3xl font-extrabold text-[#FAF8F5]">Çağrı bekleniyor</p>
+                  <p className="mt-2 text-sm text-[#9A9288]">
                     Sıradaki bilet çağrıldığında burada anında görüntülenecektir.
                   </p>
                 </div>
@@ -214,24 +237,24 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
                   return (
                     <div
                       key={entry.id}
-                      className="flex flex-wrap items-center justify-between gap-6 rounded-xl border bg-[#161B22] px-8 py-6"
+                      className="flex flex-wrap items-center justify-between gap-6 rounded-3xl border bg-[#1B1715] px-8 py-6"
                       style={{
-                        borderColor: isFresh ? '#14B8A6' : '#262C36',
-                        borderLeftWidth: '6px',
-                        borderLeftColor: '#14B8A6',
+                        borderColor: isFresh ? '#FF4D2E' : '#2E2925',
+                        borderLeftWidth: '8px',
+                        borderLeftColor: '#FF4D2E',
                       }}
                     >
                       <div>
-                        <p className="text-sm font-medium text-[#8B95A5]">Bilet numarası</p>
+                        <p className="text-sm font-medium text-[#A8A096]">Bilet numarası</p>
                         <div className="mt-2">
                           <SplitFlapCode code={entry.ticketCode} size="tv" surface="dark" />
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="inline-block rounded-lg bg-[#0D2927] px-5 py-2.5 font-display text-2xl font-bold text-[#2DD4BF] xl:text-3xl">
+                        <span className="inline-block rounded-2xl bg-[#FF4D2E] px-6 py-3 font-display text-2xl font-extrabold text-white xl:text-3xl">
                           {entry.counterName ?? 'Servis noktası'}
                         </span>
-                        <p className="mt-2 text-sm text-[#B5BDC9]">Lütfen yaklaşınız</p>
+                        <p className="mt-2.5 text-sm font-medium text-[#C8C1B8]">Lütfen yaklaşınız</p>
                       </div>
                     </div>
                   );
@@ -242,31 +265,31 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
 
           {/* RIGHT 35% — UP NEXT & WALK-IN QR */}
           <aside className="flex flex-col justify-between gap-5 lg:col-span-4">
-            <div className="flex-1 overflow-hidden rounded-xl border border-[#262C36] bg-[#161B22]">
-              <div className="flex items-center justify-between border-b border-[#262C36] px-5 py-3.5">
-                <h2 className="font-display text-base font-semibold">Sıradakiler ({snapshot?.waitingCount ?? 0})</h2>
+            <div className="flex-1 overflow-hidden rounded-3xl border border-[#2E2925] bg-[#1B1715]">
+              <div className="flex items-center justify-between border-b border-[#2E2925] px-6 py-4">
+                <h2 className="font-display text-base font-bold">Sıradakiler ({snapshot?.waitingCount ?? 0})</h2>
                 {status?.kioskShowEta && snapshot && (
-                  <span className="font-mono-tabular text-xs text-[#8B95A5]">
+                  <span className="font-mono-tabular text-xs font-semibold text-[#F59E0B]">
                     Ort. {Math.max(1, Math.round(snapshot.avgServiceSeconds / 60))} dk
                   </span>
                 )}
               </div>
-              <div className="divide-y divide-[#262C36]">
+              <div className="divide-y divide-[#2E2925]">
                 {waiting.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-[#8B95A5]">Bekleyen bilet yok</div>
+                  <div className="p-8 text-center text-sm text-[#9A9288]">Bekleyen bilet yok</div>
                 ) : (
                   waiting.map((entry) => (
-                    <div key={entry.id} className="flex items-center justify-between px-5 py-4">
+                    <div key={entry.id} className="flex items-center justify-between px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono-tabular text-2xl font-bold text-white">{entry.ticketCode}</span>
+                        <span className="font-mono-tabular text-2xl font-bold text-[#FAF8F5]">{entry.ticketCode}</span>
                         {entry.priority !== 'NORMAL' && (
-                          <span className="rounded bg-[#1E1B4B] px-2 py-0.5 text-xs font-medium text-[#A5B4FC]">
+                          <span className="rounded-full bg-[#311914] px-2.5 py-0.5 text-xs font-semibold text-[#FF826B]">
                             {entry.priority}
                           </span>
                         )}
                       </div>
                       {status?.kioskShowEta && (
-                        <span className="font-mono-tabular text-sm text-[#B5BDC9]">
+                        <span className="font-mono-tabular text-sm font-semibold text-[#F59E0B]">
                           {formatWaitDuration(entry.estimatedWaitSeconds)}
                         </span>
                       )}
@@ -277,16 +300,16 @@ export default function KioskTvDisplayPage({ params }: { params: Promise<{ slug:
             </div>
 
             {status?.kioskShowQr && (
-              <div className="flex items-center gap-4 rounded-xl border border-[#262C36] bg-[#161B22] p-4">
-                <div className="shrink-0 rounded-lg bg-white p-2.5">
+              <div className="flex items-center gap-4 rounded-3xl border border-[#2E2925] bg-[#1B1715] p-5">
+                <div className="shrink-0 rounded-2xl bg-white p-3">
                   <QRCodeSVG value={`${origin}/q/${slug}`} size={96} />
                 </div>
                 <div>
-                  <p className="font-display text-base font-bold text-white">QR ile sıraya katılın</p>
-                  <p className="mt-1 text-xs text-[#B5BDC9]">
-                    Telefon kameranızla okutun, sıranızı canlı takip edin.
+                  <p className="font-display text-base font-extrabold text-[#FAF8F5]">QR ile sıraya katıl</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#C8C1B8]">
+                    Telefon kameranla okut, sıranı cebinden canlı takip et.
                   </p>
-                  <p className="mt-2 font-mono-tabular text-xs text-[#14B8A6]">/q/{slug}</p>
+                  <p className="mt-2 font-mono-tabular text-xs font-semibold text-[#FF4D2E]">/q/{slug}</p>
                 </div>
               </div>
             )}

@@ -30,6 +30,9 @@ async function bookAppointmentAtomic(params: {
     if (!business || !business.isActive || business.approvalStatus !== 'APPROVED') {
       throw new AppError(404, 'İşletme bulunamadı veya aktif değil');
     }
+    if (business.serviceMode === 'QUEUE') {
+      throw new AppError(400, 'Bu işletme yalnızca canlı sıra ile hizmet veriyor', 'APPOINTMENTS_DISABLED');
+    }
 
     // Atomically lock and claim the time slot
     const claimed = await tx.timeSlot.updateMany({
@@ -295,10 +298,17 @@ export async function appointmentRoutes(app: FastifyInstance) {
       });
 
       if (existing.customerId) {
+        const statusTr: Record<string, string> = {
+          PENDING: 'Onay bekliyor',
+          CONFIRMED: 'Onaylandı',
+          COMPLETED: 'Tamamlandı',
+          CANCELLED: 'İptal edildi',
+          NO_SHOW: 'Gelmedi olarak işaretlendi',
+        };
         await createNotification({
           recipientId: existing.customerId,
           title: 'Randevu durumu güncellendi',
-          body: `${existing.business.name} randevunuz: ${input.status}`,
+          body: `${existing.business.name} randevunuz: ${statusTr[input.status] ?? input.status}`,
           type: 'appointment_status',
           entityType: 'appointment',
           entityId: existing.id,

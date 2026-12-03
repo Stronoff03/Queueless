@@ -2,6 +2,9 @@
 
 import React, { use, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { motion } from 'motion/react';
+import { ArrowRight, Check } from 'lucide-react';
+import { BrandLogo, MICRO_TAB_SPRING } from '@/components/motion-primitives';
 import { api, formatCurrency } from '@/lib/api';
 
 interface Product {
@@ -18,13 +21,18 @@ export default function KioskSelfCheckinPage({ params }: { params: Promise<{ slu
   const [guestName, setGuestName] = useState('');
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [issuedTicket, setIssuedTicket] = useState<string | null>(null);
+  const [paired, setPaired] = useState<boolean>(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const token = window.localStorage.getItem(`ql_kiosk_token_${slug}`);
+    setPaired(Boolean(token));
     api
-      .get<{ name: string; kioskEnabled: boolean; kioskCheckinEnabled: boolean }>(`/api/kiosk/public/${slug}/status`, { skipAuth: true })
+      .get<{ name: string; kioskEnabled: boolean; kioskCheckinEnabled: boolean }>(
+        `/api/kiosk/public/${slug}/status`,
+        { skipAuth: true },
+      )
       .then(async (st) => {
         setBusinessName(st.name);
         setEnabled(st.kioskEnabled && st.kioskCheckinEnabled);
@@ -71,12 +79,15 @@ export default function KioskSelfCheckinPage({ params }: { params: Promise<{ slu
   if (enabled === false) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="ql-surface max-w-md space-y-4 rounded-xl p-8 text-center">
-          <h1 className="font-display text-xl font-bold">{businessName}</h1>
+        <div className="ql-surface max-w-md space-y-4 rounded-3xl p-8 text-center">
+          <div className="flex justify-center">
+            <BrandLogo size={44} />
+          </div>
+          <h1 className="font-display text-xl font-extrabold">{businessName}</h1>
           <p className="text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
             Self-check-in tablet modu bu işletme için kapalı.
           </p>
-          <Link href={`/q/${slug}`} className="ql-btn-primary inline-block px-4 py-2 text-sm">
+          <Link href={`/q/${slug}`} className="ql-btn-primary inline-block px-5 py-2.5 text-sm">
             Telefonla sıraya katıl
           </Link>
         </div>
@@ -86,22 +97,49 @@ export default function KioskSelfCheckinPage({ params }: { params: Promise<{ slu
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="ql-surface w-full max-w-xl rounded-xl p-8">
-        <h1 className="font-display text-2xl font-bold">{businessName} — Hızlı Sıra Alma</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-          Adınızı girip işleminizi seçerek anında sıra numaranızı alın.
-        </p>
+      <div className="ql-surface w-full max-w-xl rounded-3xl p-8 sm:p-10">
+        <div className="flex items-center gap-3">
+          <BrandLogo size={40} />
+          <div>
+            <h1 className="font-display text-2xl font-extrabold">{businessName}</h1>
+            <p className="text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
+              Hızlı self-check-in sıra alma ekranı
+            </p>
+          </div>
+        </div>
 
         {error && (
-          <div className="mt-4 rounded-lg px-3.5 py-2.5 text-sm" style={{ backgroundColor: 'var(--ql-status-cancelled-bg)', color: 'var(--ql-status-cancelled-fg)' }}>
+          <div
+            className="mt-5 rounded-2xl px-4 py-3 text-sm font-medium"
+            style={{ backgroundColor: 'var(--ql-status-cancelled-bg)', color: 'var(--ql-status-cancelled-fg)' }}
+          >
             {error}
           </div>
         )}
 
-        {issuedTicket ? (
-          <div className="mt-8 space-y-3 rounded-xl border p-8 text-center" style={{ borderColor: 'var(--ql-accent-primary)', backgroundColor: 'var(--ql-accent-soft)' }}>
-            <p className="text-sm font-medium" style={{ color: 'var(--ql-accent-primary)' }}>Sıra numaranız hazır</p>
-            <div className="font-mono-tabular text-6xl font-bold">{issuedTicket}</div>
+        {!paired ? (
+          <div
+            className="mt-6 space-y-4 rounded-3xl border p-6 text-center"
+            style={{ backgroundColor: 'var(--ql-bg-subtle)', borderColor: 'var(--ql-border-subtle)' }}
+          >
+            <p className="font-display text-base font-bold">Bu tablet henüz eşleştirilmemiş</p>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--ql-text-secondary)' }}>
+              Self-check-in ekranını kullanmak için işletme panelindeki <strong>Kiosk / TV modu</strong> sekmesinden bir eşleştirme kodu üretip bu cihazı bağlayın.
+            </p>
+            <Link href="/kiosk/pair" className="ql-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-sm">
+              <span>Cihazı Eşleştir</span>
+              <ArrowRight className="ql-arrow-glide h-4 w-4" />
+            </Link>
+          </div>
+        ) : issuedTicket ? (
+          <div
+            className="mt-8 space-y-3 rounded-3xl border p-8 text-center"
+            style={{ borderColor: 'var(--ql-accent-primary)', backgroundColor: 'var(--ql-accent-soft)' }}
+          >
+            <p className="text-sm font-bold" style={{ color: 'var(--ql-accent-primary)' }}>
+              Sıra numaranız hazır
+            </p>
+            <div className="font-mono-tabular text-6xl font-extrabold">{issuedTicket}</div>
             <p className="text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
               Numaranızı bekleme ekranından takip edebilirsiniz.
             </p>
@@ -114,8 +152,8 @@ export default function KioskSelfCheckinPage({ params }: { params: Promise<{ slu
               minLength={2}
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Adınız"
-              className="ql-input w-full px-4 py-3 text-lg"
+              placeholder="Adınız Soyadınız"
+              className="ql-input w-full px-4 py-3.5 text-lg"
             />
 
             {products.length > 0 && (
@@ -123,28 +161,42 @@ export default function KioskSelfCheckinPage({ params }: { params: Promise<{ slu
                 {products.map((p) => {
                   const active = (selected[p.id] ?? 0) > 0;
                   return (
-                    <button
+                    <motion.button
                       key={p.id}
                       type="button"
+                      whileTap={{ scale: 0.98 }}
+                      transition={MICRO_TAB_SPRING}
                       onClick={() => setSelected((prev) => ({ ...prev, [p.id]: prev[p.id] ? 0 : 1 }))}
-                      className="rounded-lg border p-3.5 text-left transition-colors"
+                      className="flex cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition-colors"
                       style={{
                         backgroundColor: active ? 'var(--ql-accent-soft)' : 'var(--ql-bg-surface)',
-                        borderColor: active ? 'var(--ql-accent-primary)' : 'var(--ql-border-strong)',
+                        borderColor: active ? 'var(--ql-accent-primary)' : 'var(--ql-border-subtle)',
                       }}
                     >
-                      <p className="font-medium">{p.name}</p>
-                      <p className="mt-1 font-mono-tabular text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
-                        {formatCurrency(Number(p.price))}
-                      </p>
-                    </button>
+                      <div>
+                        <p className="font-semibold">{p.name}</p>
+                        <p className="mt-0.5 font-mono-tabular text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
+                          {formatCurrency(Number(p.price))}
+                        </p>
+                      </div>
+                      {active && (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF4D2E] text-white">
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                    </motion.button>
                   );
                 })}
               </div>
             )}
 
-            <button type="submit" disabled={busy} className="ql-btn-primary w-full py-3.5 text-base">
-              {busy ? 'Bilet üretiliyor...' : 'Sıra numarası al'}
+            <button
+              type="submit"
+              disabled={busy}
+              className="ql-btn-primary inline-flex w-full items-center justify-center gap-2 py-4 text-base"
+            >
+              <span>{busy ? 'Bilet üretiliyor...' : 'Sıra Numarası Al'}</span>
+              <ArrowRight className="ql-arrow-glide h-5 w-5" />
             </button>
           </form>
         )}

@@ -50,7 +50,10 @@ export default function TicketsScreen() {
       entries.forEach((e) => activeSocket?.emit('join:business', e.businessId));
       activeSocket.on('queue:snapshot', () => void load());
       activeSocket.on('queue:called', (p) => {
-        Alert.alert('Sıra sizde!', `${p.businessName} — ${p.ticketCode}${p.counterName ? ` (${p.counterName})` : ''}`);
+        Alert.alert(
+          'Sıra sizde!',
+          `${p.businessName} — ${p.ticketCode}${p.counterName ? ` (${p.counterName})` : ''}`,
+        );
         void load();
       });
     })();
@@ -92,49 +95,75 @@ export default function TicketsScreen() {
       ListEmptyComponent={<Text style={styles.empty}>Şu an aktif biletiniz yok.</Text>}
       renderItem={({ item }) => {
         const called = item.status === 'CALLED' || item.status === 'SERVING';
+        const stepIdx = called ? 2 : item.aheadCount <= 2 ? 1 : 0;
+        const bannerColor = called ? primitives.status.live : c.accentPrimary;
+
         return (
-          <View style={[styles.ticket, called && styles.ticketCalled]}>
-            <View style={styles.ticketHeader}>
-              <Text style={styles.bizName}>{item.business.name}</Text>
-              <View
-                style={[
-                  styles.pill,
-                  { backgroundColor: called ? primitives.status.calledBg : primitives.status.waitingBg },
-                ]}
-              >
-                <Text style={[styles.pillText, { color: called ? primitives.status.calledFg : primitives.status.waitingFg }]}>
-                  {called ? (item.counter?.name ? `${item.counter.name} — Sıra sizde` : 'Sıra sizde') : `Önünüzde ${item.aheadCount} kişi`}
+          <View style={styles.ticket}>
+            <View style={[styles.banner, { backgroundColor: bannerColor }]}>
+              <View>
+                <Text style={styles.bannerBiz}>{item.business.name}</Text>
+                <Text style={styles.bannerHeadline}>
+                  {called
+                    ? item.counter?.name
+                      ? `Sıra sizde · ${item.counter.name}`
+                      : 'Sıra sizde!'
+                    : item.aheadCount === 0
+                      ? 'Sıradaki sizsiniz'
+                      : `Önünüzde ${item.aheadCount} kişi`}
+                </Text>
+              </View>
+              <View style={styles.bannerChip}>
+                <Text style={styles.bannerChipText}>
+                  {called ? 'Şimdi' : formatWaitMin(item.estimatedWaitSeconds)}
                 </Text>
               </View>
             </View>
 
-            <Text style={styles.code}>{item.ticketCode}</Text>
-            <Text style={styles.eta}>
-              {called ? 'Lütfen servis noktasına yaklaşın.' : `Tahmini bekleme: ${formatWaitMin(item.estimatedWaitSeconds)}`}
-            </Text>
+            <View style={styles.body}>
+              <Text style={styles.codeLabel}>Bilet numaranız</Text>
+              <Text style={styles.code}>{item.ticketCode}</Text>
 
-            <View style={styles.perforation} />
+              <View style={styles.stepper}>
+                {['Sırada', 'Yaklaşıyor', 'Çağrıldı', 'Bitti'].map((label, i) => {
+                  const active = i <= stepIdx;
+                  return (
+                    <View key={label} style={styles.stepCol}>
+                      <View
+                        style={[
+                          styles.stepBar,
+                          { backgroundColor: active ? bannerColor : c.borderSubtle },
+                        ]}
+                      />
+                      <Text style={[styles.stepText, active && styles.stepTextActive]}>{label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
 
-            <View style={styles.actions}>
-              <TouchableOpacity
-                disabled={Boolean(item.arrivalConfirmedAt)}
-                onPress={() => void confirmArrival(item.id)}
-                style={[styles.primaryBtn, item.arrivalConfirmedAt ? styles.disabledBtn : null]}
-              >
-                <Text style={styles.primaryBtnText}>
-                  {item.arrivalConfirmedAt ? 'İşletmede onaylandı' : 'Geldiğimi onayla'}
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.perforation} />
 
-              <TouchableOpacity
-                onPress={async () => {
-                  await mobileApi.post(`/api/queues/entries/${item.id}/cancel`, {});
-                  await load();
-                }}
-                style={styles.secondaryBtn}
-              >
-                <Text style={styles.secondaryBtnText}>Ayrıl</Text>
-              </TouchableOpacity>
+              <View style={styles.actions}>
+                <TouchableOpacity
+                  disabled={Boolean(item.arrivalConfirmedAt)}
+                  onPress={() => void confirmArrival(item.id)}
+                  style={[styles.primaryBtn, item.arrivalConfirmedAt ? styles.disabledBtn : null]}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {item.arrivalConfirmedAt ? 'İşletmede onaylandı' : 'Geldiğimi onayla'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={async () => {
+                    await mobileApi.post(`/api/queues/entries/${item.id}/cancel`, {});
+                    await load();
+                  }}
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryBtnText}>Ayrıl</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         );
@@ -145,28 +174,52 @@ export default function TicketsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: c.bgCanvas },
-  content: { padding: 16, gap: 14 },
+  content: { padding: 16, paddingBottom: 110, gap: 16 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: c.bgCanvas },
   empty: { color: c.textMuted, textAlign: 'center', fontSize: 14, marginTop: 32 },
   ticket: {
     backgroundColor: c.bgSurface,
     borderWidth: 1,
-    borderColor: c.borderStrong,
-    borderRadius: 12,
-    padding: 18,
+    borderColor: c.borderSubtle,
+    borderRadius: 24,
+    overflow: 'hidden',
   },
-  ticketCalled: { borderColor: c.accentPrimary, borderLeftWidth: 4 },
-  ticketHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bizName: { fontSize: 15, fontWeight: '600', color: c.textSecondary },
-  pill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  pillText: { fontSize: 11, fontWeight: '600' },
-  code: { fontSize: 42, fontWeight: '800', color: c.textPrimary, marginTop: 8, fontVariant: ['tabular-nums'] },
-  eta: { fontSize: 13, color: c.textSecondary, marginTop: 4 },
-  perforation: { borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong, marginVertical: 14 },
+  banner: {
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  bannerBiz: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.88)' },
+  bannerHeadline: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  bannerChip: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  bannerChipText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  body: { padding: 18 },
+  codeLabel: { fontSize: 12, color: c.textMuted, fontWeight: '500' },
+  code: { fontSize: 42, fontWeight: '800', color: c.textPrimary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  stepper: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  stepCol: { flex: 1 },
+  stepBar: { height: 5, borderRadius: 99 },
+  stepText: { fontSize: 10, color: c.textMuted, marginTop: 6 },
+  stepTextActive: { color: c.textPrimary, fontWeight: '700' },
+  perforation: { borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong, marginVertical: 16 },
   actions: { flexDirection: 'row', gap: 10 },
-  primaryBtn: { flex: 1, backgroundColor: c.accentPrimary, borderRadius: 8, paddingVertical: 11, alignItems: 'center' },
+  primaryBtn: { flex: 1, backgroundColor: c.accentPrimary, borderRadius: 999, paddingVertical: 12, alignItems: 'center' },
   disabledBtn: { opacity: 0.6 },
-  primaryBtnText: { color: c.onAccent, fontWeight: '600', fontSize: 13 },
-  secondaryBtn: { borderWidth: 1, borderColor: c.borderStrong, borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
-  secondaryBtnText: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
+  primaryBtnText: { color: c.onAccent, fontWeight: '700', fontSize: 13 },
+  secondaryBtn: {
+    borderWidth: 1,
+    borderColor: c.borderSubtle,
+    backgroundColor: c.bgCanvas,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+  },
+  secondaryBtnText: { color: c.textPrimary, fontWeight: '600', fontSize: 13 },
 });

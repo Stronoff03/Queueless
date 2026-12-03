@@ -50,9 +50,14 @@ export function formatWaitDuration(seconds: number): string {
 }
 
 export function formatCurrency(amount: number): string {
+  // tr-TR prints "₺1.234,50" with the sign glued to the number; add a non-breaking
+  // space after it ("₺ 1.234,50") so the symbol reads apart but never wraps alone.
   return new Intl.NumberFormat('tr-TR', {
     style: 'currency',
     currency: 'TRY',
     minimumFractionDigits: 2,
-  }).format(amount);
+  })
+    .formatToParts(amount)
+    .map((part) => (part.type === 'currency' ? `${part.value} ` : part.value))
+    .join('');
 }

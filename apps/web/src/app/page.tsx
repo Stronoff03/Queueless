@@ -1,13 +1,41 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { Search, MapPin, Star, Clock, QrCode, Monitor, ChevronRight } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  Star,
+  Clock,
+  ArrowRight,
+  Monitor,
+  Croissant,
+  Scissors,
+  Stethoscope,
+  Coffee,
+  Utensils,
+  Wrench,
+  PawPrint,
+  Smile,
+  Pill,
+  Store,
+  Sparkles,
+  Calendar,
+} from 'lucide-react';
 import { TopNav } from '@/components/shell';
-import { StatusBadge } from '@/components/ui';
-import { LivePulseDot, SNAPPY_SPRING, SplitFlapCode } from '@/components/motion-primitives';
+import {
+  AnimatedTabs,
+  FocusInWords,
+  InkBleedText,
+  LivePulseDot,
+  MICRO_TAB_SPRING,
+  RollingNumber,
+  SplitFlapCode,
+} from '@/components/motion-primitives';
 import { api } from '@/lib/api';
+import { getCategoryVisual, getVenuePhoto } from '@/lib/venues';
 import { useAuth } from '@/providers/auth-provider';
 
 interface CategoryItem {
@@ -43,16 +71,60 @@ interface ActiveTicketSummary {
   business: { slug: string; name: string };
 }
 
+type ModeFilter = 'ALL' | 'QUEUE' | 'APPOINTMENT';
+
+function CategoryGlyph({ slug, color }: { slug: string; color: string }) {
+  const props = { className: 'h-5 w-5', strokeWidth: 1.85, style: { color } };
+  switch (slug) {
+    case 'bakery':
+      return <Croissant {...props} />;
+    case 'barber':
+      return <Scissors {...props} />;
+    case 'clinic':
+      return <Stethoscope {...props} />;
+    case 'cafe':
+      return <Coffee {...props} />;
+    case 'restaurant':
+      return <Utensils {...props} />;
+    case 'repair':
+      return <Wrench {...props} />;
+    case 'vet':
+      return <PawPrint {...props} />;
+    case 'dentist':
+      return <Smile {...props} />;
+    case 'pharmacy':
+      return <Pill {...props} />;
+    default:
+      return slug === '' ? <Sparkles {...props} /> : <Store {...props} />;
+  }
+}
+
 export default function HomePage() {
   const { user } = useAuth();
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [businesses, setBusinesses] = useState<DiscoveryBusiness[]>([]);
   const [activeTickets, setActiveTickets] = useState<ActiveTicketSummary[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('ALL');
   const [query, setQuery] = useState('');
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [apiOffline, setApiOffline] = useState(false);
+  const [tearingId, setTearingId] = useState<string | null>(null);
+  const router = useRouter();
+
+  /** Tear the ticket stub off and let it fall, then navigate. Plain links for modifier clicks and reduced motion. */
+  const tearStubAndGo = (e: React.MouseEvent<HTMLAnchorElement>, bizId: string, href: string) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (tearingId) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      router.push(href);
+      return;
+    }
+    router.prefetch(href);
+    setTearingId(bizId);
+    window.setTimeout(() => router.push(href), 720);
+  };
 
   useEffect(() => {
     api
@@ -71,13 +143,22 @@ export default function HomePage() {
       .get<{ businesses: DiscoveryBusiness[] }>(`/api/businesses?${params.toString()}`, { skipAuth: true })
       .then((res) => {
         setBusinesses(res.businesses);
-        setSpotlightIndex(0);
         setApiOffline(false);
       })
       .catch(() => {
         setApiOffline(true);
       })
       .finally(() => setLoading(false));
+
+    // Quietly refresh live wait numbers while the tab is visible (no skeleton flash).
+    const refresh = window.setInterval(() => {
+      if (document.hidden) return;
+      api
+        .get<{ businesses: DiscoveryBusiness[] }>(`/api/businesses?${params.toString()}`, { skipAuth: true })
+        .then((res) => setBusinesses(res.businesses))
+        .catch(() => {});
+    }, 30_000);
+    return () => window.clearInterval(refresh);
   }, [selectedCategory, query]);
 
   useEffect(() => {
@@ -91,321 +172,455 @@ export default function HomePage() {
       .catch(() => {});
   }, [user]);
 
-  const spotlightBiz = businesses[spotlightIndex] ?? businesses[0] ?? null;
-  const previewCode = spotlightBiz
-    ? `A-${String(Math.max(1, spotlightBiz.waitingCount + 1)).padStart(3, '0')}`
-    : 'A-001';
+  const visibleBusinesses = useMemo(() => {
+    if (modeFilter === 'ALL') return businesses;
+    if (modeFilter === 'QUEUE') {
+      return businesses.filter((b) => b.serviceMode === 'QUEUE' || b.serviceMode === 'BOTH');
+    }
+    return businesses.filter((b) => b.serviceMode === 'APPOINTMENT' || b.serviceMode === 'BOTH');
+  }, [businesses, modeFilter]);
+
+  const railCategories = useMemo(
+    () => [{ id: 'all', slug: '', nameTr: 'Tümü' }, ...categories.slice(0, 8)],
+    [categories],
+  );
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-24 md:pb-14">
       <TopNav />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        {/* Asymmetric Architectural Hero: Editorial Copy + Interactive Mechanical Wayfinding Board */}
-        <section
-          className="grid gap-8 border-b pb-8 lg:grid-cols-12 lg:items-center"
-          style={{ borderColor: 'var(--ql-border-subtle)' }}
-        >
-          <div className="space-y-5 lg:col-span-7">
-            <h1 className="font-display text-3xl font-bold leading-[1.12] sm:text-4xl">
-              Sıra beklemeyi bitirin, zamanınızı geri alın.
-            </h1>
-            <p className="max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: 'var(--ql-text-secondary)' }}>
-              Yakındaki fırın, berber, klinik ve servislerin anlık yoğunluğunu görün; uygulama indirmeden QR ile sıraya katılın ve sıranız geldiğinde anında bildirim alın.
+      {/* Warm Daylight Consumer Hero (Airbnb + Fresha inspired) */}
+      <section
+        className="border-b"
+        style={{
+          backgroundColor: 'var(--ql-bg-surface)',
+          borderColor: 'var(--ql-border-subtle)',
+        }}
+      >
+        <div className="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
+          <div className="mx-auto max-w-3xl text-center">
+            <FocusInWords
+              className="font-display text-3xl font-extrabold leading-[1.08] sm:text-5xl"
+              words={[
+                { text: 'Sırada' },
+                { text: 'bekleme,' },
+                { text: 'sıranı', style: { color: 'var(--ql-accent-primary)' } },
+                { text: 'cebinden', style: { color: 'var(--ql-accent-primary)' } },
+                { text: 'takip' },
+                { text: 'et.' },
+              ]}
+            />
+
+            <p
+              className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed sm:text-base"
+              style={{ color: 'var(--ql-text-secondary)' }}
+            >
+              Fırın, berber, kafe, klinik ve servislerde gerçek bekleme süresini anlık gör; tek dokunuşla sıraya gir veya saatini ayırt.
             </p>
 
-            {/* Primary Search Bar */}
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
-                  style={{ color: 'var(--ql-text-muted)' }}
-                  strokeWidth={1.5}
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="İşletme, semt veya hizmet ara..."
-                  className="ql-input w-full py-2.5 pl-10 pr-4 text-sm"
-                />
-              </div>
-              <Link
-                href="/business"
-                className="ql-btn-secondary inline-flex items-center justify-center px-4 py-2.5 text-sm"
-              >
-                İşletme paneli
-              </Link>
-              <Link
-                href="/register"
-                className="ql-btn-primary inline-flex items-center justify-center px-4 py-2.5 text-sm"
-              >
-                İşletmeni ekle
-              </Link>
-            </div>
-          </div>
-
-          {/* Interactive Live Mechanical Wayfinding Board (The ONE Focal Centerpiece) */}
-          <div className="lg:col-span-5">
+            {/* Centered Airbnb/Fresha-style Pill Search Bar */}
             <div
-              className="overflow-hidden rounded-xl border bg-[#0E1116] text-[#F3F4F6]"
-              style={{ borderColor: '#262C36' }}
+              className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full border p-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[#FF4D2E]/20"
+              style={{
+                backgroundColor: 'var(--ql-bg-surface)',
+                borderColor: 'var(--ql-border-strong)',
+                boxShadow: 'var(--ql-shadow-sm)',
+              }}
             >
-              <div className="flex items-center justify-between border-b border-[#262C36] bg-[#161B22] px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <LivePulseDot active color="#14B8A6" />
-                  <span className="text-xs font-medium text-[#CBD5E1]">Canlı sıra panosu</span>
-                </div>
-                {businesses.length > 1 && (
-                  <div className="flex items-center gap-1">
-                    {businesses.slice(0, 3).map((b, i) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setSpotlightIndex(i)}
-                        className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors"
-                        style={{
-                          backgroundColor: i === spotlightIndex ? '#14B8A6' : 'transparent',
-                          color: i === spotlightIndex ? '#071716' : '#8B95A5',
-                        }}
-                      >
-                        {b.name.split(' ')[0]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4 p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-display text-base font-semibold text-white">
-                      {spotlightBiz?.name ?? 'Hafize Fırın'}
-                    </p>
-                    <p className="text-xs text-[#8B95A5]">
-                      {spotlightBiz?.category.nameTr ?? 'Canlı kuyruk'}
-                    </p>
-                  </div>
-                  <span className="rounded-md bg-[#0D2927] px-2.5 py-1 font-mono-tabular text-xs font-medium text-[#2DD4BF]">
-                    {spotlightBiz
-                      ? spotlightBiz.waitingCount === 0
-                        ? 'Hemen sıra sizde'
-                        : `${spotlightBiz.waitingCount} kişi • ~${spotlightBiz.estimatedWaitMinutes} dk`
-                      : 'Canlı'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 rounded-lg border border-[#262C36] bg-[#161B22] px-4 py-3.5">
-                  <div>
-                    <p className="text-[11px] text-[#8B95A5]">Sonraki tahmini bilet</p>
-                    <div className="mt-1.5">
-                      <SplitFlapCode code={previewCode} size="md" surface="dark" />
-                    </div>
-                  </div>
-                  {spotlightBiz && (
-                    <div className="flex flex-col gap-1.5">
-                      <Link
-                        href={`/q/${spotlightBiz.slug}`}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14B8A6] px-3 py-1.5 text-xs font-semibold text-[#071716] transition-transform active:scale-95"
-                      >
-                        <QrCode className="h-3.5 w-3.5" />
-                        Sıraya katıl
-                      </Link>
-                      {spotlightBiz.kioskEnabled && (
-                        <Link
-                          href={`/kiosk/${spotlightBiz.slug}/tv`}
-                          className="inline-flex items-center justify-center gap-1 rounded-md border border-[#2E3643] px-3 py-1 text-[11px] text-[#CBD5E1] hover:bg-[#1D232D]"
-                        >
-                          <Monitor className="h-3 w-3" />
-                          TV ekranı
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <Search
+                className="h-4.5 w-4.5 shrink-0"
+                style={{ color: 'var(--ql-text-muted)' }}
+                strokeWidth={1.85}
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Fırın, berber, semt veya hizmet ara..."
+                className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-[#8C857D]"
+                style={{ color: 'var(--ql-text-primary)' }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium"
+                  style={{ color: 'var(--ql-text-muted)' }}
+                >
+                  Temizle
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  document.getElementById('venues-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="ql-btn-primary inline-flex shrink-0 items-center gap-1.5 px-5 py-2.5 text-sm select-none"
+              >
+                Keşfet
+                <ArrowRight className="ql-arrow-glide h-4 w-4" strokeWidth={2} />
+              </button>
             </div>
           </div>
-        </section>
 
-        {/* Active Live Queue Strip (for logged-in customer with an open ticket) */}
-        {activeTickets.length > 0 && (
-          <section className="mt-6 space-y-2">
-            {activeTickets.map((ticket) => (
-              <Link
-                key={ticket.id}
-                href="/customer"
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition-colors"
-                style={{
-                  backgroundColor: 'var(--ql-bg-surface)',
-                  borderColor: 'var(--ql-border-subtle)',
-                  borderLeft: '4px solid var(--ql-accent-primary)',
-                }}
-              >
-                <div className="flex items-center gap-4">
-                  <SplitFlapCode code={ticket.ticketCode} size="sm" />
-                  <div>
-                    <p className="font-display font-semibold">{ticket.business.name}</p>
-                    <p className="text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
-                      {ticket.status === 'SERVING' || ticket.status === 'CALLED'
-                        ? 'Sıra sizde — lütfen servise yaklaşın'
-                        : `Önünüzde ${ticket.aheadCount} kişi, tahmini ${Math.max(1, Math.round(ticket.estimatedWaitSeconds / 60))} dk`}
-                    </p>
-                  </div>
-                </div>
-                <StatusBadge tone={ticket.status === 'SERVING' ? 'called' : 'waiting'}>
-                  <LivePulseDot active />
-                  Canlı takip
-                </StatusBadge>
-              </Link>
-            ))}
-          </section>
-        )}
-
-        {/* Sliding-Pill Category Filter Bar (Rauno Freiberg layoutId craft) */}
-        <section className="mt-6">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[{ id: 'all', slug: '', nameTr: 'Tümü' }, ...categories].map((cat) => {
+          {/* Wolt + Airbnb Pastel Category Tiles with Subtle Gliding Coral Underline */}
+          <div className="ql-no-scrollbar mt-9 flex items-center gap-2 overflow-x-auto pb-1 sm:justify-center">
+            {railCategories.map((cat) => {
               const active = selectedCategory === cat.slug;
+              const vis = getCategoryVisual(cat.slug);
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.slug)}
-                  className="relative cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-                  style={{
-                    color: active ? 'var(--ql-bg-surface)' : 'var(--ql-text-secondary)',
-                  }}
+                  className="group relative flex shrink-0 cursor-pointer flex-col items-center gap-2 px-3 pb-3 pt-1 transition-colors"
                 >
+                  <motion.span
+                    whileTap={{ scale: 0.94 }}
+                    transition={MICRO_TAB_SPRING}
+                    className="flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-150 group-hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: active ? 'var(--ql-accent-soft)' : vis.pastelBg,
+                      borderColor: active ? 'var(--ql-accent-primary)' : 'transparent',
+                    }}
+                  >
+                    <CategoryGlyph
+                      slug={cat.slug}
+                      color={active ? '#FF4D2E' : vis.iconColor}
+                    />
+                  </motion.span>
+                  <span
+                    className="whitespace-nowrap text-xs font-semibold transition-colors"
+                    style={{
+                      color: active ? 'var(--ql-accent-primary)' : 'var(--ql-text-secondary)',
+                    }}
+                  >
+                    {cat.slug === '' ? 'Tümü' : vis.shortLabel || cat.nameTr}
+                  </span>
                   {active && (
                     <motion.span
-                      layoutId="ql-cat-pill"
-                      transition={SNAPPY_SPRING}
-                      className="absolute inset-0 -z-10 rounded-md"
-                      style={{ backgroundColor: 'var(--ql-text-primary)' }}
+                      layoutId="ql-cat-underline"
+                      transition={MICRO_TAB_SPRING}
+                      className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-full"
+                      style={{ backgroundColor: 'var(--ql-accent-primary)' }}
                     />
                   )}
-                  {!active && (
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 -z-20 rounded-md border"
-                      style={{
-                        backgroundColor: 'var(--ql-bg-surface)',
-                        borderColor: 'var(--ql-border-subtle)',
-                      }}
-                    />
-                  )}
-                  {cat.nameTr}
                 </button>
               );
             })}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Hairline Architectural Directory */}
-        <section className="mt-6">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">
-              Aktif işletmeler ({businesses.length})
+      <main className="mx-auto max-w-6xl px-4 pt-7 sm:px-6">
+        {/* Active Live Queue Banner (when signed-in user has an open ticket) */}
+        {activeTickets.length > 0 && (
+          <section className="mb-7 space-y-2.5">
+            {activeTickets.map((ticket) => (
+              <Link
+                key={ticket.id}
+                href="/customer"
+                className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 transition-shadow hover:shadow-sm"
+                style={{
+                  backgroundColor: 'var(--ql-bg-surface)',
+                  borderColor: 'var(--ql-accent-primary)',
+                }}
+              >
+                <div className="flex items-center gap-4">
+                  <SplitFlapCode code={ticket.ticketCode} size="sm" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <LivePulseDot active color="#FF4D2E" />
+                      <p className="font-display text-sm font-bold">{ticket.business.name}</p>
+                    </div>
+                    <p className="mt-0.5 text-xs" style={{ color: 'var(--ql-text-secondary)' }}>
+                      {ticket.status === 'SERVING' || ticket.status === 'CALLED'
+                        ? 'Sıra sizde — lütfen servis noktasına yaklaşın'
+                        : `Önünüzde ${ticket.aheadCount} kişi • Tahmini ${Math.max(1, Math.round(ticket.estimatedWaitSeconds / 60))} dk`}
+                    </p>
+                  </div>
+                </div>
+                <span className="ql-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                  Bileti aç
+                  <ArrowRight className="ql-arrow-glide h-3.5 w-3.5" />
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+
+        {/* Section Header + Gliding Mode Filter Pills */}
+        <div id="venues-section" className="mb-6 flex flex-wrap items-center justify-between gap-4 scroll-mt-20">
+          <div>
+            <h2 className="font-display text-xl font-bold sm:text-2xl">
+              {selectedCategory
+                ? categories.find((c) => c.slug === selectedCategory)?.nameTr ?? 'Seçili kategori'
+                : 'Şu an açık mekanlar'}
             </h2>
-            {apiOffline && (
-              <span className="text-xs" style={{ color: 'var(--ql-status-paused-fg)' }}>
-                API bağlantısı bekleniyor
-              </span>
-            )}
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--ql-text-muted)' }}>
+              {visibleBusinesses.length} doğrulanmış işletme anlık sıra verisiyle listeleniyor
+              {apiOffline && ' · API bağlantısı bekleniyor'}
+            </p>
           </div>
 
-          <div className="ql-surface overflow-hidden rounded-xl">
-            {loading ? (
-              <div className="p-8 text-center text-sm" style={{ color: 'var(--ql-text-muted)' }}>
-                İşletmeler yükleniyor...
+          <AnimatedTabs<ModeFilter>
+            layoutId="ql-mode-pill"
+            variant="pill"
+            value={modeFilter}
+            onChange={setModeFilter}
+            items={[
+              { value: 'ALL', label: 'Tümü', badge: businesses.length },
+              { value: 'QUEUE', label: 'Canlı Sıra' },
+              { value: 'APPOINTMENT', label: 'Randevulu' },
+            ]}
+          />
+        </div>
+
+        {/* Photo-First Consumer Venue Grid (Airbnb + Fresha + OpenTable caliber) */}
+        {loading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded-[14px] border"
+                style={{
+                  backgroundColor: 'var(--ql-bg-surface)',
+                  borderColor: 'var(--ql-border-subtle)',
+                }}
+              >
+                <div className="aspect-[16/10] animate-pulse" style={{ backgroundColor: 'var(--ql-bg-subtle)' }} />
+                <div className="space-y-3 p-5">
+                  <div className="h-5 w-2/3 animate-pulse rounded-full" style={{ backgroundColor: 'var(--ql-bg-subtle)' }} />
+                  <div className="h-3.5 w-1/2 animate-pulse rounded-full" style={{ backgroundColor: 'var(--ql-bg-subtle)' }} />
+                </div>
               </div>
-            ) : businesses.length === 0 ? (
-              <div className="p-8 text-center text-sm" style={{ color: 'var(--ql-text-muted)' }}>
-                Aramanızla eşleşen onaylı işletme bulunamadı.
-              </div>
-            ) : (
-              <div className="divide-y" style={{ borderColor: 'var(--ql-border-subtle)' }}>
-                {businesses.map((biz) => (
-                  <div
-                    key={biz.id}
-                    className="ql-directory-row flex flex-col justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center sm:px-5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+            ))}
+          </div>
+        ) : visibleBusinesses.length === 0 ? (
+          <div
+            className="rounded-3xl border px-6 py-14 text-center"
+            style={{
+              backgroundColor: 'var(--ql-bg-surface)',
+              borderColor: 'var(--ql-border-subtle)',
+            }}
+          >
+            <p className="font-display text-lg font-bold">Aramanızla eşleşen mekan bulunamadı</p>
+            <p className="mt-1.5 text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
+              Farklı bir kategori seçebilir veya aramayı temizleyebilirsiniz.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('');
+                setModeFilter('ALL');
+                setQuery('');
+              }}
+              className="ql-btn-soft mt-5 px-5 py-2.5 text-xs"
+            >
+              Tüm mekanları göster
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleBusinesses.map((biz, index) => {
+              const photo = getVenuePhoto(biz.slug, biz.category.slug);
+              const acceptsQueue = biz.serviceMode !== 'APPOINTMENT';
+              const queueLive = biz.isQueueOpen && !biz.isQueuePaused;
+              const statusColor = !biz.isQueueOpen
+                ? '#DC2626'
+                : biz.isQueuePaused
+                  ? '#EA580C'
+                  : biz.waitingCount === 0
+                    ? '#10B981'
+                    : '#F59E0B';
+
+              return (
+                <motion.article
+                  key={biz.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1], delay: Math.min(index, 8) * 0.05 }}
+                  className="ql-venue-card flex flex-col"
+                >
+                  <div className="ql-venue-card-main flex flex-1 flex-col">
+                    <Link href={`/b/${biz.slug}`} className="ql-venue-photo-frame relative block aspect-[16/10]">
+                      <img
+                        src={photo}
+                        alt={biz.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+
+                    {/* Venue info */}
+                    <div className="flex flex-1 flex-col px-5 pb-4 pt-4">
+                      <div className="flex items-baseline justify-between gap-3">
                         <Link
                           href={`/b/${biz.slug}`}
-                          className="font-display text-base font-semibold hover:underline"
+                          className="min-w-0 font-display text-[17px] font-bold leading-snug hover:underline"
                         >
                           {biz.name}
                         </Link>
-                        <StatusBadge tone="neutral">{biz.category.nameTr}</StatusBadge>
-                        {biz.kioskEnabled && <StatusBadge tone="called">TV Kiosk</StatusBadge>}
-                      </div>
-
-                      <div
-                        className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
-                        style={{ color: 'var(--ql-text-secondary)' }}
-                      >
-                        {biz.address && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            {biz.address}
+                        <span
+                          className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums"
+                          title={`${biz.ratingCount} değerlendirme`}
+                        >
+                          <Star className="h-3.5 w-3.5 translate-y-[1px] fill-[#F59E0B] text-[#F59E0B]" />
+                          {biz.ratingAverage.toFixed(1)}
+                          <span className="font-normal" style={{ color: 'var(--ql-text-muted)' }}>
+                            ({biz.ratingCount})
                           </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 font-mono-tabular">
-                          <Star className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          {biz.ratingAverage.toFixed(1)} ({biz.ratingCount})
                         </span>
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {biz.serviceMode !== 'APPOINTMENT' && (
-                        <StatusBadge
-                          tone={
-                            !biz.isQueueOpen
-                              ? 'cancelled'
-                              : biz.isQueuePaused
-                                ? 'paused'
-                                : biz.waitingCount === 0
-                                  ? 'completed'
-                                  : 'waiting'
-                          }
+                      <div className="mt-1 flex items-center gap-2 text-xs" style={{ color: 'var(--ql-text-muted)' }}>
+                        <span className="font-medium">{biz.category.nameTr}</span>
+                        {biz.kioskEnabled && (
+                          <Link
+                            href={`/kiosk/${biz.slug}/tv`}
+                            title="Bu işletmede sıra ekranı (TV) var"
+                            className="ql-venue-tag inline-flex items-center gap-1"
+                          >
+                            <Monitor className="h-3 w-3" strokeWidth={1.9} />
+                            TV ekranı
+                          </Link>
+                        )}
+                      </div>
+
+                      {biz.description && (
+                        <p
+                          className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed"
+                          style={{ color: 'var(--ql-text-secondary)' }}
                         >
-                          <Clock className="h-3 w-3" strokeWidth={1.75} />
-                          {!biz.isQueueOpen
-                            ? 'Sıra kapalı'
-                            : biz.isQueuePaused
-                              ? 'Duraklatıldı'
-                              : biz.waitingCount === 0
-                                ? 'Sıra yok'
-                                : `${biz.waitingCount} kişi, ~${biz.estimatedWaitMinutes} dk`}
-                        </StatusBadge>
+                          {biz.description}
+                        </p>
                       )}
 
-                      {biz.serviceMode !== 'APPOINTMENT' && (
-                        <Link
-                          href={`/q/${biz.slug}`}
-                          className="ql-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                      {biz.address && (
+                        <p
+                          className="mt-2.5 flex items-center gap-1.5 text-xs"
+                          style={{ color: 'var(--ql-text-muted)' }}
                         >
-                          <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          Hızlı sıra
-                        </Link>
+                          <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+                          <span className="truncate">{biz.address}</span>
+                        </p>
                       )}
-
-                      <Link
-                        href={`/b/${biz.slug}`}
-                        className="ql-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
-                      >
-                        Detay
-                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </Link>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  {/* Ticket stub: live wait + action. The perforation is drawn on the seam (globals.css). */}
+                  <motion.div
+                    className="ql-venue-card-stub relative flex items-center justify-between gap-3 px-5 py-4"
+                    style={{ transformOrigin: '100% 0%', zIndex: tearingId === biz.id ? 20 : undefined }}
+                    initial={false}
+                    animate={
+                      tearingId === biz.id
+                        ? { x: [0, 0, -3, -24], y: [0, 3, 9, 340], rotate: [0, 0, -6, -17], opacity: [1, 1, 1, 0] }
+                        : { x: 0, y: 0, rotate: 0, opacity: 1 }
+                    }
+                    transition={
+                      tearingId === biz.id
+                        ? { duration: 0.82, times: [0, 0.14, 0.4, 1], ease: ['easeOut', 'easeOut', [0.55, 0, 0.9, 0.4]] }
+                        : { duration: 0 }
+                    }
+                  >
+                    <div className="min-w-0">
+                      {!acceptsQueue ? (
+                        <>
+                          <p className="flex items-center gap-1.5 text-sm font-bold">
+                            <Calendar className="h-3.5 w-3.5" style={{ color: 'var(--ql-accent-primary)' }} />
+                            Randevulu
+                          </p>
+                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--ql-text-muted)' }}>
+                            Uygun saati sen seç
+                          </p>
+                        </>
+                      ) : !queueLive || biz.waitingCount === 0 ? (
+                        <>
+                          <p className="flex items-center gap-2 text-sm font-bold">
+                            <LivePulseDot active={queueLive} color={statusColor} />
+                            {!biz.isQueueOpen ? 'Kapalı' : biz.isQueuePaused ? 'Duraklatıldı' : 'Sıra boş'}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--ql-text-muted)' }}>
+                            {!biz.isQueueOpen
+                              ? 'Şu an sıra alınmıyor'
+                              : biz.isQueuePaused
+                                ? 'Sıra geçici olarak durdu'
+                                : 'Bekleme yok'}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="flex items-center gap-2 font-display text-lg font-extrabold leading-none">
+                            <LivePulseDot active color={statusColor} />
+                            <span>
+                              ~<RollingNumber value={biz.estimatedWaitMinutes} /> dk
+                            </span>
+                          </p>
+                          <p className="mt-1 truncate text-xs" style={{ color: 'var(--ql-text-muted)' }}>
+                            Önünüzde <RollingNumber value={biz.waitingCount} /> kişi
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      {biz.serviceMode === 'BOTH' && (
+                        <Link
+                          href={`/a/${biz.slug}`}
+                          onClick={(e) => tearStubAndGo(e, biz.id, `/a/${biz.slug}`)}
+                          className="ql-btn-secondary inline-flex items-center justify-center px-3.5 py-2.5 text-xs"
+                        >
+                          Randevu
+                        </Link>
+                      )}
+                      <Link
+                        href={acceptsQueue ? `/q/${biz.slug}` : `/a/${biz.slug}`}
+                        onClick={(e) => tearStubAndGo(e, biz.id, acceptsQueue ? `/q/${biz.slug}` : `/a/${biz.slug}`)}
+                        className="ql-btn-primary inline-flex items-center justify-center px-4 py-2.5 text-xs"
+                      >
+                        {acceptsQueue ? 'Sıraya gir' : 'Randevu al'}
+                      </Link>
+                    </div>
+                  </motion.div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Clean Merchant Onboarding Strip */}
+        <section
+          className="mt-12 flex flex-col items-start justify-between gap-5 rounded-3xl border p-6 sm:flex-row sm:items-center sm:p-8"
+          style={{
+            backgroundColor: 'var(--ql-bg-surface)',
+            borderColor: 'var(--ql-border-subtle)',
+            boxShadow: 'var(--ql-shadow-xs)',
+          }}
+        >
+          <div className="space-y-2">
+            <InkBleedText as="h3" className="ql-ink-heading text-[30px] leading-[1.08] sm:text-[38px]">
+              Müşterilerinizi kapıda bekletmeyin, memnuniyeti artırın.
+            </InkBleedText>
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.6 }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 1.5 }}
+              className="ql-ink-body max-w-xl text-[19px] leading-snug"
+              style={{ color: 'var(--ql-text-secondary)' }}
+            >
+              Dakikalar içinde QR sıranızı açın, isteğe bağlı TV Kiosk ekranını aktif edin ve randevularınızı tek panelden yönetin.
+            </motion.p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/business" className="ql-btn-secondary px-5 py-3 text-sm">
+              İşletme Paneli
+            </Link>
+            <Link href="/register" className="ql-btn-ink inline-flex items-center gap-1.5 px-5 py-3 text-sm">
+              İşletmeni Ekle
+              <ArrowRight className="ql-arrow-glide h-4 w-4" />
+            </Link>
           </div>
         </section>
       </main>

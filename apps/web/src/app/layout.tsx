@@ -1,43 +1,54 @@
 import type { Metadata, Viewport } from 'next';
-import { Hanken_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { AuthProvider } from '@/providers/auth-provider';
 import { MotionRoot } from '@/components/motion-primitives';
 
-const hanken = Hanken_Grotesk({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin', 'latin-ext'],
   weight: ['500', '600', '700', '800'],
   variable: '--font-display',
 });
 
-const plex = IBM_Plex_Sans({
+const inter = Inter({
   subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-body',
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin', 'latin-ext'],
-  weight: ['500', '700'],
+  weight: ['500', '600', '700'],
   variable: '--font-mono',
 });
 
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin', 'latin-ext'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+});
+
 export const metadata: Metadata = {
-  title: 'QueueLess — Akıllı Sıra ve Randevu Platformu',
-  description: 'Beklemeden sıraya katılın, canlı tahmini süreyi takip edin ve işletmenizin kuyruk operasyonunu yönetin.',
+  title: 'QueueLess — Sırada Bekleme, Cebinden Takip Et',
+  description: 'Yakındaki fırın, berber, kafe, klinik ve servislerde anlık bekleme süresini gör; QR ile saniyeler içinde sıraya gir veya randevu al.',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/logo.svg',
+    apple: '/logo.png',
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0F766E',
+  themeColor: '#FF4D2E',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={`${hanken.variable} ${plex.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+    <html lang="tr" className={`${plusJakarta.variable} ${inter.variable} ${jetbrains.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
         <MotionRoot>
           <ThemeProvider>

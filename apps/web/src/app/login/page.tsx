@@ -3,7 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowRight } from 'lucide-react';
 import { TopNav } from '@/components/shell';
+import { BrandLogo } from '@/components/motion-primitives';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function LoginPage() {
@@ -31,18 +33,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-28 md:pb-12">
       <TopNav />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-14">
-        <div className="ql-surface rounded-xl p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold">Hesabınıza giriş yapın</h1>
+      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
+        <div className="ql-surface rounded-3xl p-7 sm:p-9">
+          <BrandLogo size={42} />
+          <h1 className="mt-4 font-display text-2xl font-extrabold">Tekrar hoş geldin</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-            Müşteri, işletme sahibi veya yönetici hesabınızla devam edin.
+            Müşteri, işletme veya yönetici hesabınla devam et.
           </p>
 
           {error && (
             <div
-              className="mt-4 rounded-md px-3 py-2 text-sm"
+              className="mt-4 rounded-2xl px-4 py-2.5 text-sm font-medium"
               style={{
                 backgroundColor: 'var(--ql-status-cancelled-bg)',
                 color: 'var(--ql-status-cancelled-fg)',
@@ -54,7 +57,7 @@ export default function LoginPage() {
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 E-posta
               </label>
               <input
@@ -63,12 +66,12 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ornek@queueless.app"
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--ql-text-secondary)' }}>
+              <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
                 Parola
               </label>
               <input
@@ -77,21 +80,31 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••"
-                className="ql-input w-full px-3 py-2 text-sm"
+                className="ql-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
-            <button type="submit" disabled={loading} className="ql-btn-primary w-full py-2.5 text-sm">
-              {loading ? 'Giriş yapılıyor...' : 'Giriş yap'}
+            <button
+              type="submit"
+              disabled={loading}
+              className="ql-btn-primary inline-flex w-full items-center justify-center gap-2 py-3 text-sm"
+            >
+              <span>{loading ? 'Giriş yapılıyor...' : 'Giriş yap'}</span>
+              <ArrowRight className="ql-arrow-glide h-4 w-4" />
             </button>
           </form>
 
-          <div className="mt-6 border-t pt-4 text-xs" style={{ borderColor: 'var(--ql-border-subtle)', color: 'var(--ql-text-muted)' }}>
-            <p className="font-medium" style={{ color: 'var(--ql-text-secondary)' }}>Demo hesapları (parola: 123456):</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+          <div
+            className="mt-6 border-t pt-5 text-xs"
+            style={{ borderColor: 'var(--ql-border-subtle)', color: 'var(--ql-text-muted)' }}
+          >
+            <p className="font-semibold" style={{ color: 'var(--ql-text-secondary)' }}>
+              Hızlı demo hesapları (parola: 123456)
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {[
                 { label: 'Müşteri', mail: 'customer@test.com' },
-                { label: 'İşletme (Hafize)', mail: 'hafize@test.com' },
+                { label: 'Hafize Fırın', mail: 'hafize@test.com' },
                 { label: 'Admin', mail: 'admin@queueless.app' },
               ].map((d) => (
                 <button
@@ -101,7 +114,7 @@ export default function LoginPage() {
                     setEmail(d.mail);
                     setPassword('123456');
                   }}
-                  className="ql-btn-secondary px-2 py-1 text-xs"
+                  className="ql-btn-secondary px-3 py-1.5 text-xs"
                 >
                   {d.label}
                 </button>
@@ -109,9 +122,9 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="mt-5 text-center text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
-            Hesabınız yok mu?{' '}
-            <Link href="/register" className="font-medium underline" style={{ color: 'var(--ql-accent-primary)' }}>
+          <p className="mt-6 text-center text-sm" style={{ color: 'var(--ql-text-secondary)' }}>
+            Hesabın yok mu?{' '}
+            <Link href="/register" className="font-semibold hover:underline" style={{ color: 'var(--ql-accent-primary)' }}>
               Kayıt ol
             </Link>
           </p>

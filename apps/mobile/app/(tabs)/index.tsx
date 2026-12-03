@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  Image,
+  ImageSourcePropType,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,15 +13,37 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
+import { Ionicons } from '@expo/vector-icons';
 import { primitives, semanticColors } from '@queueless/design-tokens';
 import { mobileApi } from '@/lib/api';
 
 const c = semanticColors.light;
 
+const VENUE_IMAGES: Record<string, ImageSourcePropType> = {
+  bakery: require('../../assets/venues/bakery.jpg'),
+  barber: require('../../assets/venues/barber.jpg'),
+  repair: require('../../assets/venues/repair.jpg'),
+  cafe: require('../../assets/venues/cafe.jpg'),
+  'hafize-firin': require('../../assets/venues/bakery.jpg'),
+  'mahmut-berber': require('../../assets/venues/barber.jpg'),
+  'usta-tamirci': require('../../assets/venues/repair.jpg'),
+};
+
+const CAT_STYLES: Record<string, { bg: string; icon: keyof typeof Ionicons.glyphMap; color: string; short: string }> = {
+  '': { bg: c.accentSoft, icon: 'sparkles', color: c.accentPrimary, short: 'Tümü' },
+  bakery: { bg: primitives.pastel.bakery, icon: 'cafe', color: '#C25E1A', short: 'Fırın' },
+  barber: { bg: primitives.pastel.barber, icon: 'cut', color: '#6D28D9', short: 'Berber' },
+  clinic: { bg: primitives.pastel.clinic, icon: 'medkit', color: '#047857', short: 'Klinik' },
+  cafe: { bg: primitives.pastel.cafe, icon: 'cafe-outline', color: '#D94326', short: 'Kafe' },
+  restaurant: { bg: primitives.pastel.restaurant, icon: 'restaurant', color: '#D94326', short: 'Restoran' },
+  repair: { bg: primitives.pastel.repair, icon: 'build', color: '#1D4ED8', short: 'Servis' },
+};
+
 interface BusinessRow {
   id: string;
   slug: string;
   name: string;
+  description?: string | null;
   address: string | null;
   ratingAverage: number;
   ratingCount: number;
@@ -83,32 +107,55 @@ export default function DiscoverScreen() {
     void load();
   }, [load]);
 
+  const railCategories = [{ id: 'all', slug: '', nameTr: 'Tümü' }, ...categories.slice(0, 6)];
+
   return (
     <View style={styles.container}>
-      <View style={styles.searchWrap}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="İşletme veya hizmet ara..."
-          placeholderTextColor={c.textMuted}
-          style={styles.searchInput}
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          <TouchableOpacity
-            onPress={() => setSelectedCat('')}
-            style={[styles.chip, selectedCat === '' && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, selectedCat === '' && styles.chipTextActive]}>Tümü</Text>
-          </TouchableOpacity>
-          {categories.map((cat) => {
+      <View style={styles.topPanel}>
+        <View style={styles.searchPill}>
+          <Ionicons name="search" size={18} color={c.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Fırın, berber, semt veya hizmet ara..."
+            placeholderTextColor={c.textMuted}
+            style={styles.searchInput}
+          />
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catRail}>
+          {railCategories.map((cat) => {
             const active = selectedCat === cat.slug;
+            const styleMeta = CAT_STYLES[cat.slug] ?? {
+              bg: c.bgSubtle,
+              icon: 'storefront-outline' as const,
+              color: c.textPrimary,
+              short: cat.nameTr.split(' ')[0],
+            };
             return (
               <TouchableOpacity
                 key={cat.id}
+                activeOpacity={0.8}
                 onPress={() => setSelectedCat(cat.slug)}
-                style={[styles.chip, active && styles.chipActive]}
+                style={styles.catItem}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.nameTr}</Text>
+                <View
+                  style={[
+                    styles.catTile,
+                    { backgroundColor: active ? c.accentSoft : styleMeta.bg },
+                    active && styles.catTileActive,
+                  ]}
+                >
+                  <Ionicons
+                    name={styleMeta.icon}
+                    size={22}
+                    color={active ? c.accentPrimary : styleMeta.color}
+                  />
+                </View>
+                <Text style={[styles.catLabel, active && styles.catLabelActive]}>
+                  {styleMeta.short}
+                </Text>
+                {active && <View style={styles.catUnderline} />}
               </TouchableOpacity>
             );
           })}
@@ -120,50 +167,69 @@ export default function DiscoverScreen() {
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={c.accentPrimary} />}
         contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <Text style={styles.sectionHeading}>Şu an açık mekanlar ({businesses.length})</Text>
+        }
         ListEmptyComponent={
           <Text style={styles.empty}>İşletme bulunamadı. API sunucusunun çalıştığından emin olun.</Text>
         }
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => router.push(`/business/${item.slug}`)}
-            style={styles.row}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.bizName}>{item.name}</Text>
-              <Text style={styles.bizMeta}>
-                {item.category.nameTr}
-                {item.distanceMeters !== null ? ` • ${item.distanceMeters} m` : ''}
-                {` • ★ ${item.ratingAverage.toFixed(1)}`}
-              </Text>
-              {item.address ? <Text style={styles.bizAddress}>{item.address}</Text> : null}
-            </View>
-
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: item.waitingCount === 0 ? primitives.status.completedBg : primitives.status.waitingBg,
-                },
-              ]}
+        renderItem={({ item }) => {
+          const photo = VENUE_IMAGES[item.slug] ?? VENUE_IMAGES[item.category.slug] ?? VENUE_IMAGES.cafe;
+          const isImmediate = item.waitingCount === 0;
+          return (
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => router.push(`/business/${item.slug}`)}
+              style={styles.card}
             >
-              <Text
-                style={[
-                  styles.badgeText,
-                  {
-                    color: item.waitingCount === 0 ? primitives.status.completedFg : primitives.status.waitingFg,
-                  },
-                ]}
-              >
-                {item.serviceMode === 'APPOINTMENT'
-                  ? 'Randevulu'
-                  : item.waitingCount === 0
-                    ? 'Sıra yok'
-                    : `${item.waitingCount} kişi • ~${item.estimatedWaitMinutes} dk`}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )}
+              <View style={styles.photoWrap}>
+                <Image source={photo} style={styles.photo} resizeMode="cover" />
+                <View style={styles.liveChip}>
+                  <View
+                    style={[
+                      styles.liveDot,
+                      { backgroundColor: isImmediate ? primitives.status.live : '#F59E0B' },
+                    ]}
+                  />
+                  <Text style={styles.liveChipText}>
+                    {item.serviceMode === 'APPOINTMENT'
+                      ? 'Randevulu'
+                      : isImmediate
+                        ? 'Hemen sıra sizde'
+                        : `~${item.estimatedWaitMinutes} dk · ${item.waitingCount} kişi`}
+                  </Text>
+                </View>
+                <View style={styles.ratingChip}>
+                  <Ionicons name="star" size={12} color="#F59E0B" />
+                  <Text style={styles.ratingText}>{item.ratingAverage.toFixed(1)}</Text>
+                </View>
+              </View>
+
+              <View style={styles.cardBody}>
+                <Text style={styles.bizName}>{item.name}</Text>
+                <Text style={styles.bizMeta}>
+                  {item.category.nameTr}
+                  {item.distanceMeters !== null ? ` · ${item.distanceMeters} m` : ''}
+                  {` · ${item.ratingCount} yorum`}
+                </Text>
+                {item.address ? (
+                  <Text numberOfLines={1} style={styles.bizAddress}>
+                    {item.address}
+                  </Text>
+                ) : null}
+
+                <View style={styles.cardActions}>
+                  <View style={styles.primaryPill}>
+                    <Text style={styles.primaryPillText}>
+                      {item.serviceMode === 'APPOINTMENT' ? 'Randevu Al' : 'Hemen Sıraya Gir'}
+                    </Text>
+                    <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+                  </View>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
       />
     </View>
   );
@@ -171,45 +237,106 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: c.bgCanvas },
-  searchWrap: { backgroundColor: c.bgSurface, borderBottomWidth: 1, borderBottomColor: c.borderSubtle, padding: 14, gap: 10 },
-  searchInput: {
-    backgroundColor: c.bgCanvas,
-    borderWidth: 1,
-    borderColor: c.borderStrong,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: c.textPrimary,
-  },
-  chipsRow: { gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: c.borderSubtle,
+  topPanel: {
     backgroundColor: c.bgSurface,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: c.borderSubtle,
+    paddingTop: 12,
+    paddingBottom: 6,
   },
-  chipActive: { backgroundColor: c.textPrimary, borderColor: c.textPrimary },
-  chipText: { fontSize: 12, fontWeight: '500', color: c.textSecondary },
-  chipTextActive: { color: c.bgSurface },
-  listContent: { padding: 14 },
-  row: {
-    backgroundColor: c.bgSurface,
-    borderWidth: 1,
-    borderColor: c.borderSubtle,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
+  searchPill: {
+    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
+    backgroundColor: c.bgCanvas,
+    borderWidth: 1,
+    borderColor: c.borderSubtle,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  bizName: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+  searchInput: { flex: 1, fontSize: 14, color: c.textPrimary, padding: 0 },
+  catRail: { paddingHorizontal: 14, paddingTop: 14, gap: 14 },
+  catItem: { alignItems: 'center', paddingBottom: 8 },
+  catTile: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  catTileActive: { borderColor: c.accentPrimary },
+  catLabel: { marginTop: 6, fontSize: 12, fontWeight: '600', color: c.textSecondary },
+  catLabelActive: { color: c.accentPrimary, fontWeight: '700' },
+  catUnderline: {
+    marginTop: 5,
+    width: 24,
+    height: 2.5,
+    borderRadius: 99,
+    backgroundColor: c.accentPrimary,
+  },
+  sectionHeading: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: c.textPrimary,
+    marginBottom: 12,
+  },
+  listContent: { padding: 16, paddingBottom: 110 },
+  card: {
+    backgroundColor: c.bgSurface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: c.borderSubtle,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  photoWrap: { position: 'relative', height: 168, width: '100%' },
+  photo: { width: '100%', height: '100%' },
+  liveChip: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  liveDot: { width: 7, height: 7, borderRadius: 99 },
+  liveChipText: { fontSize: 11, fontWeight: '700', color: c.textPrimary },
+  ratingChip: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  ratingText: { fontSize: 11, fontWeight: '800', color: c.textPrimary },
+  cardBody: { padding: 16 },
+  bizName: { fontSize: 17, fontWeight: '800', color: c.textPrimary },
   bizMeta: { fontSize: 12, color: c.textSecondary, marginTop: 3 },
-  bizAddress: { fontSize: 11, color: c.textMuted, marginTop: 2 },
-  badge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5 },
-  badgeText: { fontSize: 11, fontWeight: '600' },
+  bizAddress: { fontSize: 12, color: c.textMuted, marginTop: 4 },
+  cardActions: { marginTop: 14, flexDirection: 'row' },
+  primaryPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: c.accentPrimary,
+    borderRadius: 999,
+    paddingVertical: 11,
+  },
+  primaryPillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   empty: { textAlign: 'center', color: c.textMuted, marginTop: 40, fontSize: 13 },
 });

@@ -15,11 +15,13 @@
         "NSLocationWhenInUseUsageDescription": "Yakındaki işletmeleri listelemek ve işletmeye varışınızı doğrulamak için konum erişimi gerekir."
       }
     },
+    "icon": "./assets/icon.png",
     "android": {
       "package": "app.queueless.mobile",
       "permissions": ["CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
       "adaptiveIcon": {
-        "backgroundColor": "#0F766E"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FF4D2E"
       }
     },
     "plugins": [
