@@ -570,3 +570,20 @@
     animation: none !important;
   }
 }
+
+/* Business panel sidebar items: hovering an unselected item lifts its text and lays a faint
+   tint behind it; the selected item keeps its sliding accent pill. */
+.ql-side-item {
+  color: var(--ql-text-secondary);
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.ql-side-item[data-active='true'] {
+  color: var(--ql-accent-primary);
+}
+
+.ql-side-item[data-active='false']:hover,
+.ql-side-item[data-active='false']:focus-visible {
+  color: var(--ql-text-primary);
+  background-color: color-mix(in srgb, var(--ql-text-primary) 7%, transparent);
+}

@@ -340,10 +340,9 @@ export default function BusinessConsolePage() {
                   key={id}
                   type="button"
                   onClick={() => changeSection(id)}
-                  className="relative flex cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2.5 text-left text-sm font-semibold transition-colors"
-                  style={{
-                    color: active ? 'var(--ql-accent-primary)' : 'var(--ql-text-secondary)',
-                  }}
+                  data-active={active}
+                  aria-current={active ? 'page' : undefined}
+                  className="ql-side-item relative flex cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2.5 text-left text-sm font-semibold"
                 >
                   {active && (
                     <motion.span
