@@ -462,3 +462,111 @@
     transition: none !important;
   }
 }
+
+/* Category chip glyphs: one small, category-specific gesture each time a chip becomes active.
+   Pure CSS keyframes on transform, so the browser runs them on the compositor and they stay
+   smooth even while the venue list below is re-rendering. The icon is never redrawn. */
+.ql-glyph {
+  display: inline-flex;
+}
+
+.ql-glyph[data-active='true'][data-gesture='bakery'] { animation: ql-glyph-bakery 0.5s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='barber'] { animation: ql-glyph-barber 0.45s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='clinic'] { animation: ql-glyph-clinic 0.6s ease-in-out both; transform-origin: 50% 8%; }
+.ql-glyph[data-active='true'][data-gesture='cafe'] { animation: ql-glyph-cafe 0.45s ease-in-out both; transform-origin: 50% 100%; }
+.ql-glyph[data-active='true'][data-gesture='restaurant'] { animation: ql-glyph-restaurant 0.5s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='repair'] { animation: ql-glyph-repair 0.6s ease-in-out both; transform-origin: 70% 30%; }
+.ql-glyph[data-active='true'][data-gesture='vet'] { animation: ql-glyph-vet 0.55s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='dentist'] { animation: ql-glyph-dentist 0.45s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='pharmacy'] { animation: ql-glyph-pharmacy 0.5s ease-in-out both; }
+.ql-glyph[data-active='true'][data-gesture='default'] { animation: ql-glyph-default 0.4s ease-in-out both; }
+
+/* Croissant puffs up like rising dough. */
+@keyframes ql-glyph-bakery {
+  0% { transform: none; }
+  35% { transform: translateY(-1.5px) scale(1.16); }
+  70% { transform: scale(0.97); }
+  100% { transform: none; }
+}
+/* Scissors snip once. */
+@keyframes ql-glyph-barber {
+  0% { transform: none; }
+  25% { transform: rotate(-16deg); }
+  55% { transform: rotate(10deg); }
+  80% { transform: rotate(-4deg); }
+  100% { transform: none; }
+}
+/* Stethoscope swings from its earpieces. */
+@keyframes ql-glyph-clinic {
+  0% { transform: none; }
+  25% { transform: rotate(12deg); }
+  55% { transform: rotate(-9deg); }
+  80% { transform: rotate(4deg); }
+  100% { transform: none; }
+}
+/* Cup is lifted and set down with a tilt. */
+@keyframes ql-glyph-cafe {
+  0% { transform: none; }
+  45% { transform: translateY(-3px) rotate(-8deg); }
+  100% { transform: none; }
+}
+/* Fork and knife clink. */
+@keyframes ql-glyph-restaurant {
+  0% { transform: none; }
+  25% { transform: rotate(-10deg) scale(1.06); }
+  55% { transform: rotate(10deg) scale(1.06); }
+  80% { transform: rotate(-4deg); }
+  100% { transform: none; }
+}
+/* Wrench turns a bolt a little and back. */
+@keyframes ql-glyph-repair {
+  0% { transform: none; }
+  35%, 60% { transform: rotate(-40deg); }
+  100% { transform: none; }
+}
+/* Paw takes two little hops. */
+@keyframes ql-glyph-vet {
+  0% { transform: none; }
+  25% { transform: translateY(-3px); }
+  50% { transform: none; }
+  72% { transform: translateY(-1.5px); }
+  100% { transform: none; }
+}
+/* Smile widens. */
+@keyframes ql-glyph-dentist {
+  0% { transform: none; }
+  45% { transform: scale(1.18) rotate(6deg); }
+  100% { transform: none; }
+}
+/* Pill flips half a turn (a capsule looks the same upside down, so it can snap back unseen). */
+@keyframes ql-glyph-pharmacy {
+  from { transform: none; }
+  to { transform: rotate(180deg); }
+}
+@keyframes ql-glyph-default {
+  0% { transform: none; }
+  45% { transform: translateY(-2px); }
+  100% { transform: none; }
+}
+
+/* "Tümü": the four tiles dip and spring back one after another. */
+.ql-glyph-tile {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ql-glyph[data-active='true'] .ql-glyph-tile {
+  animation: ql-glyph-tile 0.45s ease-out both;
+}
+@keyframes ql-glyph-tile {
+  0% { transform: none; }
+  40% { transform: scale(0.72); }
+  75% { transform: scale(1.06); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-glyph[data-active='true'],
+  .ql-glyph[data-active='true'] .ql-glyph-tile {
+    animation: none !important;
+  }
+}

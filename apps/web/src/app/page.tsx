@@ -21,7 +21,6 @@ import {
   Smile,
   Pill,
   Store,
-  Sparkles,
   Calendar,
 } from 'lucide-react';
 import { TopNav } from '@/components/shell';
@@ -73,30 +72,79 @@ interface ActiveTicketSummary {
 
 type ModeFilter = 'ALL' | 'QUEUE' | 'APPOINTMENT';
 
-function CategoryGlyph({ slug, color }: { slug: string; color: string }) {
-  const props = { className: 'h-5 w-5', strokeWidth: 1.85, style: { color } };
+/**
+ * "Tümü" glyph: four tiles, one of them round, standing for every kind of place at once.
+ * Drawn on the same 24px grid and stroke as the Lucide icons beside it.
+ */
+function AllPlacesGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.85}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="h-5 w-5"
+    >
+      <rect className="ql-glyph-tile" x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <circle className="ql-glyph-tile" cx="17" cy="7" r="3.5" style={{ animationDelay: '60ms' }} />
+      <rect className="ql-glyph-tile" x="3.5" y="13.5" width="7" height="7" rx="2" style={{ animationDelay: '120ms' }} />
+      <rect className="ql-glyph-tile" x="13.5" y="13.5" width="7" height="7" rx="2" style={{ animationDelay: '180ms' }} />
+    </svg>
+  );
+}
+
+const GLYPH_GESTURES = new Set(['bakery', 'barber', 'clinic', 'cafe', 'restaurant', 'repair', 'vet', 'dentist', 'pharmacy']);
+
+/**
+ * Category chip icon. When `play` turns true it makes one small, category-specific gesture
+ * (CSS keyframes in globals.css, `.ql-glyph`): it moves in place and is never redrawn.
+ */
+function CategoryGlyph({ slug, color, play = false }: { slug: string; color: string; play?: boolean }) {
+  const props = { className: 'h-5 w-5', strokeWidth: 1.85 };
+  let icon: React.ReactNode;
   switch (slug) {
+    case '':
+      icon = <AllPlacesGlyph />;
+      break;
     case 'bakery':
-      return <Croissant {...props} />;
+      icon = <Croissant {...props} />;
+      break;
     case 'barber':
-      return <Scissors {...props} />;
+      icon = <Scissors {...props} />;
+      break;
     case 'clinic':
-      return <Stethoscope {...props} />;
+      icon = <Stethoscope {...props} />;
+      break;
     case 'cafe':
-      return <Coffee {...props} />;
+      icon = <Coffee {...props} />;
+      break;
     case 'restaurant':
-      return <Utensils {...props} />;
+      icon = <Utensils {...props} />;
+      break;
     case 'repair':
-      return <Wrench {...props} />;
+      icon = <Wrench {...props} />;
+      break;
     case 'vet':
-      return <PawPrint {...props} />;
+      icon = <PawPrint {...props} />;
+      break;
     case 'dentist':
-      return <Smile {...props} />;
+      icon = <Smile {...props} />;
+      break;
     case 'pharmacy':
-      return <Pill {...props} />;
+      icon = <Pill {...props} />;
+      break;
     default:
-      return slug === '' ? <Sparkles {...props} /> : <Store {...props} />;
+      icon = <Store {...props} />;
   }
+  const gesture = slug === '' ? 'all' : GLYPH_GESTURES.has(slug) ? slug : 'default';
+  return (
+    <span className="ql-glyph" data-gesture={gesture} data-active={play} style={{ color }}>
+      {icon}
+    </span>
+  );
 }
 
 export default function HomePage() {
@@ -105,6 +153,8 @@ export default function HomePage() {
   const [businesses, setBusinesses] = useState<DiscoveryBusiness[]>([]);
   const [activeTickets, setActiveTickets] = useState<ActiveTicketSummary[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  // Chip icons only gesture after the visitor picks one, not on first paint.
+  const [chipTouched, setChipTouched] = useState(false);
   const [modeFilter, setModeFilter] = useState<ModeFilter>('ALL');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -272,7 +322,10 @@ export default function HomePage() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat.slug)}
+                  onClick={() => {
+                    setChipTouched(true);
+                    setSelectedCategory(cat.slug);
+                  }}
                   className="group relative flex shrink-0 cursor-pointer flex-col items-center gap-2 px-3 pb-3 pt-1 transition-colors"
                 >
                   <motion.span
@@ -287,6 +340,7 @@ export default function HomePage() {
                     <CategoryGlyph
                       slug={cat.slug}
                       color={active ? '#FF4D2E' : vis.iconColor}
+                      play={active && chipTouched}
                     />
                   </motion.span>
                   <span
