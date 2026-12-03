@@ -378,53 +378,67 @@
   letter-spacing: 0;
 }
 
-/* Brand mark: a light band sweeps across the ticket and it picks up a soft coral glow on hover */
-.ql-logo svg {
-  transition: filter 260ms ease;
-}
-
+/*
+ * Brand hover: one band of light travels left to right — across the logo tile first,
+ * then on through "Queue" and "Less" — instead of everything glowing at once.
+ * Leaving resets instantly so the sweep never plays backwards.
+ */
 .ql-logo-shine {
   transform-box: view-box;
   translate: 0 0;
   transition: translate 0ms;
 }
 
-.ql-logo:hover svg,
-.group:hover .ql-logo svg {
-  filter: drop-shadow(0 2px 10px rgba(255, 77, 46, 0.45));
-}
-
 .ql-logo:hover .ql-logo-shine,
 .group:hover .ql-logo-shine {
   translate: 380px 0;
-  transition: translate 760ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: translate 520ms cubic-bezier(0.45, 0, 0.55, 1);
 }
 
-/* Wordmark: "Less" is the coral half and shimmers on hover */
+.ql-wordmark-queue,
 .ql-wordmark-less {
-  color: var(--ql-accent-primary);
+  --ql-wm-base: var(--ql-text-primary);
+  --ql-wm-band: #ff8a6b;
   background-image: linear-gradient(
     100deg,
-    var(--ql-accent-primary) 0%,
-    var(--ql-accent-primary) 38%,
-    #ffc2ad 50%,
-    var(--ql-accent-primary) 62%,
-    var(--ql-accent-primary) 100%
+    var(--ql-wm-base) 0%,
+    var(--ql-wm-base) 42%,
+    var(--ql-wm-band) 50%,
+    var(--ql-wm-base) 58%,
+    var(--ql-wm-base) 100%
   );
-  background-size: 260% 100%;
+  background-size: 300% 100%;
   background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  transition: text-shadow 260ms ease;
+  transition: background-position 0ms;
+}
+
+.ql-wordmark-less {
+  --ql-wm-base: var(--ql-accent-primary);
+  --ql-wm-band: #ffd3c6;
+}
+
+.group:hover .ql-wordmark-queue {
+  background-position: 0 0;
+  transition: background-position 560ms cubic-bezier(0.45, 0, 0.55, 1) 300ms;
 }
 
 .group:hover .ql-wordmark-less {
   background-position: 0 0;
-  text-shadow: 0 0 14px rgba(255, 77, 46, 0.35);
-  transition:
-    background-position 760ms cubic-bezier(0.22, 1, 0.36, 1),
-    text-shadow 260ms ease;
+  transition: background-position 420ms cubic-bezier(0.45, 0, 0.55, 1) 640ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .ql-logo-shine,
+  .ql-logo:hover .ql-logo-shine,
+  .group:hover .ql-wordmark-queue,
+  .group:hover .ql-wordmark-less {
+    transition: none;
+    translate: 0 0;
+    background-position: 100% 0;
+  }
 }
 
 /* Theme switch: the new theme is revealed by a growing circle (animated from theme-provider) */

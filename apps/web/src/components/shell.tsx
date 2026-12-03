@@ -21,7 +21,7 @@ import { BrandLogo, MICRO_TAB_SPRING } from '@/components/motion-primitives';
 
 /**
  * `align="sidebar"` is for pages with a left sidebar in a max-w-7xl layout (business
- * panel): the logo then lines up with the sidebar's left edge instead of a narrower column.
+ * panel): the logo then lines up with the sidebar's content (its 16px inset), not a narrower column.
  */
 export function TopNav({ align = 'default' }: { align?: 'default' | 'sidebar' } = {}) {
   const pathname = usePathname();
@@ -45,14 +45,15 @@ export function TopNav({ align = 'default' }: { align?: 'default' | 'sidebar' } 
       >
         <div
           className={`mx-auto flex h-16 items-center justify-between gap-4 ${
-            align === 'sidebar' ? 'max-w-7xl pl-4 pr-4 sm:pl-6 sm:pr-6 xl:pl-0' : 'max-w-6xl px-4 sm:px-6'
+            align === 'sidebar' ? 'max-w-7xl pl-4 pr-4 sm:pr-6' : 'max-w-6xl px-4 sm:px-6'
           }`}
         >
           <div className="flex items-center gap-7">
             <Link href="/" className="group flex items-center gap-2.5">
               <BrandLogo size={34} />
               <span className="ql-wordmark font-display text-[19px] font-extrabold leading-none tracking-tight">
-                Queue<span className="ql-wordmark-less">Less</span>
+                <span className="ql-wordmark-queue">Queue</span>
+                <span className="ql-wordmark-less">Less</span>
               </span>
             </Link>
 
